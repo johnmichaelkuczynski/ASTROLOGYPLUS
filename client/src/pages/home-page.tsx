@@ -6,6 +6,74 @@ import { TestResult } from "@shared/schema";
 import { useLocation } from "wouter";
 import EmailPreferences from "@/components/email-preferences";
 
+function formatTestResult(result: TestResult) {
+  const { results } = result;
+  const entries: [string, string | number][] = [];
+
+  if ("openness" in results) {
+    // Big Five
+    entries.push(
+      ["Openness", Math.round(results.openness! * 100)],
+      ["Conscientiousness", Math.round(results.conscientiousness! * 100)],
+      ["Extraversion", Math.round(results.extraversion! * 100)],
+      ["Agreeableness", Math.round(results.agreeableness! * 100)],
+      ["Neuroticism", Math.round(results.neuroticism! * 100)]
+    );
+  } else if ("dominance" in results) {
+    // DISC
+    entries.push(
+      ["Dominance", Math.round(results.dominance! * 100)],
+      ["Influence", Math.round(results.influence! * 100)],
+      ["Steadiness", Math.round(results.steadiness! * 100)],
+      ["Conscientiousness", Math.round(results.conscientiousness! * 100)]
+    );
+  } else if ("realistic" in results) {
+    // Holland Code
+    entries.push(
+      ["Realistic", Math.round(results.realistic! * 100)],
+      ["Investigative", Math.round(results.investigative! * 100)],
+      ["Artistic", Math.round(results.artistic! * 100)],
+      ["Social", Math.round(results.social! * 100)],
+      ["Enterprising", Math.round(results.enterprising! * 100)],
+      ["Conventional", Math.round(results.conventional! * 100)]
+    );
+  } else if ("factors" in results) {
+    // 16PF
+    Object.entries(results.factors || {}).forEach(([factor, score]) => {
+      entries.push([factor, Math.round(score * 100)]);
+    });
+  } else if ("scales" in results) {
+    // CPI
+    Object.entries(results.scales || {}).forEach(([scale, score]) => {
+      entries.push([scale, Math.round(score * 100)]);
+    });
+  } else if ("type" in results) {
+    // Enneagram
+    entries.push(
+      ["Type", results.type!],
+      ["Wing", results.wing!]
+    );
+  } else if ("mindEnergy" in results) {
+    // MBTI
+    entries.push(
+      ["Mind Energy", results.mindEnergy!],
+      ["Information Processing", results.informationProcessing!],
+      ["Decision Making", results.decisionMaking!],
+      ["Lifestyle", results.lifestyle!]
+    );
+  } else if ("strengths" in results) {
+    // Clifton Strengths
+    (results.strengths || []).forEach((strength, i) => {
+      entries.push([`Strength ${i + 1}`, strength]);
+    });
+  } else if ("temperament" in results) {
+    // Temperament Theory
+    entries.push(["Temperament", results.temperament!]);
+  }
+
+  return entries;
+}
+
 export default function HomePage() {
   const { user, logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
@@ -63,10 +131,14 @@ export default function HomePage() {
                         <span>{new Date(result.completedAt).toLocaleDateString()}</span>
                       </div>
                       <div className="grid grid-cols-2 gap-2">
-                        {Object.entries(result.results).map(([trait, score]) => (
+                        {formatTestResult(result).map(([trait, value]) => (
                           <div key={trait}>
-                            <div className="text-sm capitalize">{trait}</div>
-                            <div className="font-medium">{Math.round(score * 100)}%</div>
+                            <div className="text-sm font-medium">{trait}</div>
+                            <div className="text-sm">
+                              {typeof value === 'number' && value <= 1 
+                                ? `${Math.round(value * 100)}%`
+                                : value}
+                            </div>
                           </div>
                         ))}
                       </div>

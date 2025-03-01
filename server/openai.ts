@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { TestType } from "@shared/schema";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -10,17 +11,46 @@ type PersonalityQuestion = {
 
 type PersonalityAnalysis = {
   traits: {
-    openness: number;
-    conscientiousness: number;
-    extraversion: number;
-    agreeableness: number;
-    neuroticism: number;
+    // Big Five
+    openness?: number;
+    conscientiousness?: number;
+    extraversion?: number;
+    agreeableness?: number;
+    neuroticism?: number;
+    // MBTI
+    mindEnergy?: "E" | "I";
+    informationProcessing?: "S" | "N";
+    decisionMaking?: "T" | "F";
+    lifestyle?: "J" | "P";
+    // Enneagram
+    type?: number;
+    wing?: number;
+    // DISC
+    dominance?: number;
+    influence?: number;
+    steadiness?: number;
+    // 16PF
+    factors?: Record<string, number>;
+    // Holland Code
+    realistic?: number;
+    investigative?: number;
+    artistic?: number;
+    social?: number;
+    enterprising?: number;
+    conventional?: number;
+    // CPI
+    scales?: Record<string, number>;
+    // Clifton Strengths
+    strengths?: string[];
+    // Temperament Theory
+    temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
   };
   explanation: string;
 };
 
 export async function getNextQuestion(
   previousResponses: Array<{ question: string; response: string }>,
+  testType: TestType,
 ): Promise<PersonalityQuestion> {
   try {
     const response = await openai.chat.completions.create({
@@ -28,7 +58,7 @@ export async function getNextQuestion(
       messages: [
         {
           role: "system",
-          content: `You are a professional personality test interviewer conducting a Big Five personality assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. Return response in JSON format with the following structure:
+          content: `You are a professional personality test interviewer conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. Return response in JSON format with the following structure:
 {
   "question": "the main question text",
   "followUp": "optional follow up prompt to encourage detailed response"
@@ -36,7 +66,7 @@ export async function getNextQuestion(
         },
         {
           role: "user",
-          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that explores different aspects of personality than the previous questions.`,
+          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that explores different aspects specific to ${testType} assessment.`,
         },
       ],
       response_format: { type: "json_object" },
@@ -54,6 +84,7 @@ export async function getNextQuestion(
 
 export async function analyzeResponse(
   response: string,
+  testType: TestType,
 ): Promise<PersonalityAnalysis> {
   try {
     const result = await openai.chat.completions.create({
@@ -61,17 +92,7 @@ export async function analyzeResponse(
       messages: [
         {
           role: "system",
-          content: `Analyze the response in terms of the Big Five personality traits. Provide scores from 0 to 1 for each trait and a brief explanation. Return response in JSON format with the following structure:
-{
-  "traits": {
-    "openness": 0.5,
-    "conscientiousness": 0.5,
-    "extraversion": 0.5,
-    "agreeableness": 0.5,
-    "neuroticism": 0.5
-  },
-  "explanation": "Brief explanation of the analysis"
-}`,
+          content: `Analyze the response in terms of ${testType} assessment. Provide appropriate scores and analysis based on the test type. Return response in JSON format with traits object containing relevant metrics for ${testType} and an explanation of the analysis.`,
         },
         {
           role: "user",
@@ -86,13 +107,7 @@ export async function analyzeResponse(
   } catch (error) {
     console.error("Error analyzing response:", error);
     return {
-      traits: {
-        openness: 0.5,
-        conscientiousness: 0.5,
-        extraversion: 0.5,
-        agreeableness: 0.5,
-        neuroticism: 0.5,
-      },
+      traits: {},
       explanation: "Unable to analyze response.",
     };
   }

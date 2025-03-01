@@ -13,6 +13,17 @@ export const users = pgTable("users", {
   }>(),
 });
 
+export type TestType = 
+  | "Big Five"
+  | "MBTI"
+  | "Enneagram"
+  | "DISC"
+  | "16PF"
+  | "Holland Code"
+  | "CPI"
+  | "Clifton Strengths"
+  | "Temperament Theory";
+
 export const testResults = pgTable("test_results", {
   id: serial("id").primaryKey(),
   userId: integer("user_id").notNull(),
@@ -24,11 +35,40 @@ export const testResults = pgTable("test_results", {
     aiAnalysis: string;
   }>>(),
   results: jsonb("results").$type<{
-    openness: number;
-    conscientiousness: number;
-    extraversion: number;
-    agreeableness: number;
-    neuroticism: number;
+    // Big Five results
+    openness?: number;
+    conscientiousness?: number;
+    extraversion?: number;
+    agreeableness?: number;
+    neuroticism?: number;
+    // MBTI results
+    mindEnergy?: "E" | "I";
+    informationProcessing?: "S" | "N";
+    decisionMaking?: "T" | "F";
+    lifestyle?: "J" | "P";
+    // Enneagram results
+    type?: number;
+    wing?: number;
+    // DISC results
+    dominance?: number;
+    influence?: number;
+    steadiness?: number;
+    conscientiousness?: number;
+    // 16PF results
+    factors?: Record<string, number>;
+    // Holland Code results
+    realistic?: number;
+    investigative?: number;
+    artistic?: number;
+    social?: number;
+    enterprising?: number;
+    conventional?: number;
+    // CPI results
+    scales?: Record<string, number>;
+    // Clifton Strengths results
+    strengths?: string[];
+    // Temperament Theory results
+    temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
   }>(),
   completedAt: text("completed_at").notNull(),
 });

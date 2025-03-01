@@ -7,6 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
+import { TestType } from "@shared/schema";
 
 type TestLength = "mini" | "short" | "medium" | "long";
 const questionCounts: Record<TestLength, number> = {
@@ -16,20 +17,36 @@ const questionCounts: Record<TestLength, number> = {
   long: 30,
 };
 
+const testTypes: TestType[] = [
+  "Big Five",
+  "MBTI",
+  "Enneagram",
+  "DISC",
+  "16PF",
+  "Holland Code",
+  "CPI",
+  "Clifton Strengths",
+  "Temperament Theory"
+];
+
 export default function TestInterface() {
   const [, setLocation] = useLocation();
+  const [testType, setTestType] = useState<TestType | null>(null);
   const [testLength, setTestLength] = useState<TestLength | null>(null);
   const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: string }>>([]);
   const [currentResponse, setCurrentResponse] = useState("");
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery({
-    queryKey: ["/api/test/question", JSON.stringify(responses)],
-    enabled: testLength !== null,
+    queryKey: ["/api/test/question", testType, JSON.stringify(responses)],
+    enabled: testLength !== null && testType !== null,
   });
 
   const analyzeMutation = useMutation({
     mutationFn: async (response: string) => {
-      const res = await apiRequest("POST", "/api/test/analyze", { response });
+      const res = await apiRequest("POST", "/api/test/analyze", { 
+        response,
+        testType,
+      });
       return res.json();
     },
   });
@@ -44,6 +61,27 @@ export default function TestInterface() {
       setLocation("/");
     },
   });
+
+  if (!testType) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Choose Test Type</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {testTypes.map((type) => (
+            <Button
+              key={type}
+              onClick={() => setTestType(type)}
+              className="w-full"
+            >
+              {type}
+            </Button>
+          ))}
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (!testLength) {
     return (
@@ -77,6 +115,13 @@ export default function TestInterface() {
           >
             Long (30 questions)
           </Button>
+          <Button
+            variant="outline"
+            onClick={() => setTestType(null)}
+            className="w-full"
+          >
+            Back to Test Selection
+          </Button>
         </CardContent>
       </Card>
     );
@@ -101,7 +146,7 @@ export default function TestInterface() {
 
     if (newResponses.length >= questionCounts[testLength]) {
       await submitMutation.mutateAsync({
-        testType: "Big Five",
+        testType,
         length: testLength,
         responses: newResponses,
         results: analysis.traits,
@@ -119,7 +164,7 @@ export default function TestInterface() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Personality Assessment</CardTitle>
+        <CardTitle>{testType} Assessment</CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
         <Progress value={progress} />

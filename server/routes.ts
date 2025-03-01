@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { getNextQuestion, analyzeResponse } from "./openai";
-import { insertTestResultSchema } from "@shared/schema";
+import { insertTestResultSchema, TestType } from "@shared/schema";
 import { sendTestEmail } from "./email";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -14,16 +14,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const previousResponses = req.query.responses ?
       JSON.parse(req.query.responses as string) : [];
+    const testType = req.query.testType as TestType;
 
-    const question = await getNextQuestion(previousResponses);
+    const question = await getNextQuestion(previousResponses, testType);
     res.json(question);
   });
 
   app.post("/api/test/analyze", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
-    const { response } = req.body;
-    const analysis = await analyzeResponse(response);
+    const { response, testType } = req.body;
+    const analysis = await analyzeResponse(response, testType);
     res.json(analysis);
   });
 
@@ -57,7 +58,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(preferences);
   });
 
-  // Add new endpoint for sending test emails
   app.post("/api/email/test", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -68,7 +68,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const latestResult = results[results.length - 1];
 
     const success = await sendTestEmail(
-      user.username, // Using username as email for demo
+      user.username,
       latestResult?.results
     );
 

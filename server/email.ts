@@ -29,7 +29,7 @@ export async function sendTestEmail(to: string, results?: PersonalityResults): P
 
     await mailService.send({
       to,
-      from: 'noreply@personality-insights.com', // Replace with your verified sender
+      from: to, // Using the same email address as both sender and recipient for testing
       subject,
       text,
     });

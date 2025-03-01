@@ -1,0 +1,99 @@
+import session from "express-session";
+import createMemoryStore from "memorystore";
+import { InsertUser, User, TestResult, InsertTestResult } from "@shared/schema";
+
+const MemoryStore = createMemoryStore(session);
+
+export interface IStorage {
+  sessionStore: session.Store;
+  getUser(id: number): Promise<User | undefined>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
+  saveTestResult(result: InsertTestResult): Promise<TestResult>;
+  getTestResults(userId: number): Promise<TestResult[]>;
+  updateEmailPreferences(
+    userId: number,
+    preferences: NonNullable<User["emailPreferences"]>,
+  ): Promise<NonNullable<User["emailPreferences"]>>;
+}
+
+export class MemStorage implements IStorage {
+  private users: Map<number, User>;
+  private testResults: Map<number, TestResult[]>;
+  private currentId: number;
+  sessionStore: session.Store;
+
+  constructor() {
+    this.users = new Map();
+    this.testResults = new Map();
+    this.currentId = 1;
+    this.sessionStore = new MemoryStore({
+      checkPeriod: 86400000,
+    });
+  }
+
+  async getUser(id: number): Promise<User | undefined> {
+    return this.users.get(id);
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.username === username,
+    );
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const id = this.currentId++;
+    const user: User = {
+      ...insertUser,
+      id,
+      emailPreferences: {
+        immediate: true,
+        daily: false,
+        weekly: false,
+      },
+    };
+    this.users.set(id, user);
+    return user;
+  }
+
+  async saveTestResult(result: InsertTestResult): Promise<TestResult> {
+    const id = this.currentId++;
+    const testResult: TestResult = {
+      ...result,
+      id,
+      results: result.results || {
+        openness: 0.5,
+        conscientiousness: 0.5,
+        extraversion: 0.5,
+        agreeableness: 0.5,
+        neuroticism: 0.5,
+      },
+      responses: result.responses || [],
+    };
+
+    const userResults = this.testResults.get(result.userId) || [];
+    userResults.push(testResult);
+    this.testResults.set(result.userId, userResults);
+
+    return testResult;
+  }
+
+  async getTestResults(userId: number): Promise<TestResult[]> {
+    return this.testResults.get(userId) || [];
+  }
+
+  async updateEmailPreferences(
+    userId: number,
+    preferences: NonNullable<User["emailPreferences"]>,
+  ): Promise<NonNullable<User["emailPreferences"]>> {
+    const user = await this.getUser(userId);
+    if (!user) throw new Error("User not found");
+
+    user.emailPreferences = preferences;
+    this.users.set(userId, user);
+    return preferences;
+  }
+}
+
+export const storage = new MemStorage();

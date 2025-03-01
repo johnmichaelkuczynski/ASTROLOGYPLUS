@@ -1,0 +1,157 @@
+import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { useLocation } from "wouter";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { Loader2 } from "lucide-react";
+
+type TestLength = "short" | "medium" | "long";
+const questionCounts: Record<TestLength, number> = {
+  short: 10,
+  medium: 20,
+  long: 30,
+};
+
+export default function TestInterface() {
+  const [, setLocation] = useLocation();
+  const [testLength, setTestLength] = useState<TestLength | null>(null);
+  const [responses, setResponses] = useState<Array<{ question: string; response: string }>>([]);
+  const [currentResponse, setCurrentResponse] = useState("");
+
+  const { data: question, isLoading: isLoadingQuestion } = useQuery({
+    queryKey: ["/api/test/question", JSON.stringify(responses)],
+    enabled: testLength !== null,
+  });
+
+  const analyzeMutation = useMutation({
+    mutationFn: async (response: string) => {
+      const res = await apiRequest("POST", "/api/test/analyze", { response });
+      return res.json();
+    },
+  });
+
+  const submitMutation = useMutation({
+    mutationFn: async (results: any) => {
+      const res = await apiRequest("POST", "/api/test/submit", results);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/test/results"] });
+      setLocation("/");
+    },
+  });
+
+  if (!testLength) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Choose Test Length</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <Button
+            onClick={() => setTestLength("short")}
+            className="w-full"
+          >
+            Short (10 questions)
+          </Button>
+          <Button
+            onClick={() => setTestLength("medium")}
+            className="w-full"
+          >
+            Medium (20 questions)
+          </Button>
+          <Button
+            onClick={() => setTestLength("long")}
+            className="w-full"
+          >
+            Long (30 questions)
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const progress = (responses.length / questionCounts[testLength]) * 100;
+
+  const handleSubmitResponse = async () => {
+    if (!question?.question || !currentResponse.trim()) return;
+
+    const analysis = await analyzeMutation.mutateAsync(currentResponse);
+    const newResponses = [
+      ...responses,
+      {
+        question: question.question,
+        response: currentResponse,
+        aiAnalysis: analysis.explanation,
+      },
+    ];
+    setResponses(newResponses);
+    setCurrentResponse("");
+
+    if (newResponses.length >= questionCounts[testLength]) {
+      await submitMutation.mutateAsync({
+        testType: "Big Five",
+        length: testLength,
+        responses: newResponses,
+        results: analysis.traits,
+      });
+    }
+  };
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Personality Assessment</CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6">
+        <Progress value={progress} />
+        
+        {isLoadingQuestion ? (
+          <div className="flex justify-center p-8">
+            <Loader2 className="h-8 w-8 animate-spin" />
+          </div>
+        ) : (
+          <>
+            <div className="space-y-4">
+              <p className="text-lg font-medium">{question?.question}</p>
+              {question?.followUp && (
+                <p className="text-muted-foreground">{question.followUp}</p>
+              )}
+            </div>
+
+            <Textarea
+              value={currentResponse}
+              onChange={(e) => setCurrentResponse(e.target.value)}
+              placeholder="Type your response here..."
+              className="min-h-[150px]"
+            />
+
+            <div className="flex justify-between">
+              <Button
+                variant="outline"
+                onClick={() => setTestLength(null)}
+              >
+                Change Length
+              </Button>
+              <Button
+                onClick={handleSubmitResponse}
+                disabled={
+                  !currentResponse.trim() ||
+                  analyzeMutation.isPending ||
+                  submitMutation.isPending
+                }
+              >
+                {analyzeMutation.isPending || submitMutation.isPending
+                  ? "Processing..."
+                  : "Next Question"}
+              </Button>
+            </div>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

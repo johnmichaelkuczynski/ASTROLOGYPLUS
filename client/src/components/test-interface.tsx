@@ -18,7 +18,7 @@ const questionCounts: Record<TestLength, number> = {
 export default function TestInterface() {
   const [, setLocation] = useLocation();
   const [testLength, setTestLength] = useState<TestLength | null>(null);
-  const [responses, setResponses] = useState<Array<{ question: string; response: string }>>([]);
+  const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: string }>>([]);
   const [currentResponse, setCurrentResponse] = useState("");
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery({
@@ -77,7 +77,7 @@ export default function TestInterface() {
   const progress = (responses.length / questionCounts[testLength]) * 100;
 
   const handleSubmitResponse = async () => {
-    if (!question?.question || !currentResponse.trim()) return;
+    if (!question?.question || !currentResponse.trim() || analyzeMutation.isPending || submitMutation.isPending) return;
 
     const analysis = await analyzeMutation.mutateAsync(currentResponse);
     const newResponses = [
@@ -101,6 +101,13 @@ export default function TestInterface() {
     }
   };
 
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmitResponse();
+    }
+  };
+
   return (
     <Card>
       <CardHeader>
@@ -108,7 +115,7 @@ export default function TestInterface() {
       </CardHeader>
       <CardContent className="space-y-6">
         <Progress value={progress} />
-        
+
         {isLoadingQuestion ? (
           <div className="flex justify-center p-8">
             <Loader2 className="h-8 w-8 animate-spin" />
@@ -125,7 +132,8 @@ export default function TestInterface() {
             <Textarea
               value={currentResponse}
               onChange={(e) => setCurrentResponse(e.target.value)}
-              placeholder="Type your response here..."
+              onKeyDown={handleKeyDown}
+              placeholder="Type your response here... (Press Enter to submit)"
               className="min-h-[150px]"
             />
 

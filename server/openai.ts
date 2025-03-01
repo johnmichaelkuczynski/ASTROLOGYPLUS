@@ -28,11 +28,15 @@ export async function getNextQuestion(
       messages: [
         {
           role: "system",
-          content: "You are a professional personality test interviewer conducting a Big Five personality assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question.",
+          content: `You are a professional personality test interviewer conducting a Big Five personality assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. Return response in JSON format with the following structure:
+{
+  "question": "the main question text",
+  "followUp": "optional follow up prompt to encourage detailed response"
+}`,
         },
         {
           role: "user",
-          content: JSON.stringify({ previousResponses }),
+          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that explores different aspects of personality than the previous questions.`,
         },
       ],
       response_format: { type: "json_object" },
@@ -57,7 +61,17 @@ export async function analyzeResponse(
       messages: [
         {
           role: "system",
-          content: "Analyze the response in terms of the Big Five personality traits. Provide scores from 0 to 1 for each trait and a brief explanation.",
+          content: `Analyze the response in terms of the Big Five personality traits. Provide scores from 0 to 1 for each trait and a brief explanation. Return response in JSON format with the following structure:
+{
+  "traits": {
+    "openness": 0.5,
+    "conscientiousness": 0.5,
+    "extraversion": 0.5,
+    "agreeableness": 0.5,
+    "neuroticism": 0.5
+  },
+  "explanation": "Brief explanation of the analysis"
+}`,
         },
         {
           role: "user",

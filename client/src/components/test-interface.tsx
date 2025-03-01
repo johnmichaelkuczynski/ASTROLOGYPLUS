@@ -8,8 +8,9 @@ import { useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 
-type TestLength = "short" | "medium" | "long";
+type TestLength = "mini" | "short" | "medium" | "long";
 const questionCounts: Record<TestLength, number> = {
+  mini: 3,
   short: 10,
   medium: 20,
   long: 30,
@@ -51,6 +52,13 @@ export default function TestInterface() {
           <CardTitle>Choose Test Length</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
+          <Button
+            onClick={() => setTestLength("mini")}
+            className="w-full"
+            variant="secondary"
+          >
+            Mini Test (3 questions)
+          </Button>
           <Button
             onClick={() => setTestLength("short")}
             className="w-full"

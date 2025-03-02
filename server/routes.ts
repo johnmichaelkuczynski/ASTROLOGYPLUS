@@ -4,7 +4,7 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { getNextQuestion, analyzeResponse } from "./openai";
 import { insertTestResultSchema, TestType } from "@shared/schema";
-import { sendTestEmail } from "./email";
+import { sendTestEmail, sendPasswordResetEmail } from "./email";
 import { scrypt, randomBytes, timingSafeEqual } from "crypto";
 import { promisify } from "util";
 
@@ -18,6 +18,51 @@ async function hashPassword(password: string) {
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
+
+  // Add forgot password endpoint
+  app.post("/api/forgot-password", async (req, res) => {
+    const { username } = req.body;
+    if (!username) {
+      return res.status(400).json({ message: "Username is required" });
+    }
+
+    const user = await storage.getUserByUsername(username);
+    if (!user) {
+      return res.status(404).json({ message: "User not found" });
+    }
+
+    // Generate reset token
+    const resetToken = randomBytes(32).toString("hex");
+    await storage.saveResetToken(username, resetToken);
+
+    // Send reset email
+    const success = await sendPasswordResetEmail(username, resetToken);
+    if (!success) {
+      return res.status(500).json({ message: "Failed to send reset email" });
+    }
+
+    res.json({ message: "Password reset email sent" });
+  });
+
+  // Add reset password endpoint
+  app.post("/api/reset-password", async (req, res) => {
+    const { token, newPassword } = req.body;
+    if (!token || !newPassword) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    const user = await storage.getUserByResetToken(token);
+    if (!user) {
+      return res.status(404).json({ message: "Invalid or expired reset token" });
+    }
+
+    // Update password
+    const hashedPassword = await hashPassword(newPassword);
+    await storage.updateUserPassword(user.id, hashedPassword);
+    await storage.clearResetToken(user.username);
+
+    res.json({ message: "Password updated successfully" });
+  });
 
   // Add password change endpoint
   app.post("/api/user/change-password", async (req, res) => {

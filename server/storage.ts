@@ -16,17 +16,22 @@ export interface IStorage {
     preferences: NonNullable<User["emailPreferences"]>,
   ): Promise<NonNullable<User["emailPreferences"]>>;
   updateUserPassword(userId: number, newPassword: string): Promise<void>;
+  saveResetToken(username: string, token: string): Promise<void>;
+  getUserByResetToken(token: string): Promise<User | undefined>;
+  clearResetToken(username: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
   private users: Map<number, User>;
   private testResults: Map<number, TestResult[]>;
   private currentId: number;
+  private resetTokens: Map<string, { username: string; expires: Date }>;
   sessionStore: session.Store;
 
   constructor() {
     this.users = new Map();
     this.testResults = new Map();
+    this.resetTokens = new Map();
     this.currentId = 1;
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000,
@@ -102,6 +107,32 @@ export class MemStorage implements IStorage {
 
     user.password = newPassword;
     this.users.set(userId, user);
+  }
+
+  async saveResetToken(username: string, token: string): Promise<void> {
+    const expires = new Date();
+    expires.setHours(expires.getHours() + 1); // Token expires in 1 hour
+    this.resetTokens.set(token, { username, expires });
+  }
+
+  async getUserByResetToken(token: string): Promise<User | undefined> {
+    const resetToken = this.resetTokens.get(token);
+    if (!resetToken) return undefined;
+
+    if (resetToken.expires < new Date()) {
+      this.resetTokens.delete(token);
+      return undefined;
+    }
+
+    return this.getUserByUsername(resetToken.username);
+  }
+
+  async clearResetToken(username: string): Promise<void> {
+    for (const [token, data] of this.resetTokens.entries()) {
+      if (data.username === username) {
+        this.resetTokens.delete(token);
+      }
+    }
   }
 }
 

@@ -28,7 +28,6 @@ type PersonalityResults = {
   dominance?: number;
   influence?: number;
   steadiness?: number;
-  conscientiousness?: number;
   // 16PF results (all scores 0-1)
   factors?: Record<string, number>;
   // Holland Code results (all scores 0-1)
@@ -49,12 +48,14 @@ type PersonalityResults = {
 type PersonalityAnalysis = {
   traits: PersonalityResults;
   explanation: string;
-  traitAnalysis: Record<string, string>; // Detailed analysis for each trait
-  evidenceQuotes: string[]; // Key quotes from responses that informed the analysis
-  overallSummary: string; // High-level summary of personality profile
+  traitAnalysis: Record<string, string>;
+  evidenceQuotes: string[];
+  overallSummary: string;
 };
 
 function normalizeScore(score: number): number {
+  if (typeof score !== 'number') return 0;
+  if (score > 1) score = score / 100; // Convert percentage to decimal if needed
   return Math.max(0, Math.min(1, score));
 }
 
@@ -92,7 +93,7 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
         });
         return { factors: normalizedFactors };
       }
-      return {};
+      return { factors: {} };
     case "CPI":
       if (traits.scales) {
         const normalizedScales: Record<string, number> = {};
@@ -101,7 +102,7 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
         });
         return { scales: normalizedScales };
       }
-      return {};
+      return { scales: {} };
     case "Enneagram":
       return {
         type: Math.max(1, Math.min(9, Math.round(traits.type || 1))),
@@ -243,82 +244,86 @@ export async function analyzeResponse(
 CRITICAL REQUIREMENTS:
 1. Each analysis must be unique and tailored to the specific response
 2. Scores and conclusions must be justified with specific examples from the text
-3. Provide detailed explanations for how each trait or dimension was determined
+3. All numerical scores must be provided as percentages between 0 and 100
 4. Connect patterns in the response to theoretical frameworks
 5. Identify and quote specific behavioral indicators
 
 Specific requirements for ${testType}:
 
 ${testType === "Big Five" ? `
-Analyze each trait using behavioral evidence:
-- Openness: Look for examples of intellectual curiosity, artistic interests, and unconventional thinking
-- Conscientiousness: Examine organization, responsibility, and goal-oriented behaviors
-- Extraversion: Analyze social behavior patterns and energy sources
-- Agreeableness: Evaluate empathy, cooperation, and relationship approaches
-- Neuroticism: Assess emotional regulation and stress response patterns` : ""}
+You must provide numerical scores (0-100) for each trait:
+- Openness: Score intellectual curiosity, artistic interests, and unconventional thinking
+- Conscientiousness: Score organization, responsibility, and goal-oriented behaviors
+- Extraversion: Score social behavior patterns and energy sources
+- Agreeableness: Score empathy, cooperation, and relationship approaches
+- Neuroticism: Score emotional regulation and stress response patterns` : ""}
 
 ${testType === "MBTI" ? `
-For each preference pair:
+Determine clear preference (no numerical scores) for each pair:
 - E/I: Analyze social energy patterns and recharge preferences
 - S/N: Evaluate information processing and decision-making approaches
 - T/F: Examine decision criteria and value systems
 - J/P: Assess planning and adaptability patterns` : ""}
 
 ${testType === "Enneagram" ? `
-Deep analysis required:
-- Core Motivations: Identify and explain primary fears and desires
-- Defense Mechanisms: Analyze coping strategies and stress responses
-- Growth Patterns: Evaluate development paths and integration signs
-- Wing Influence: Analyze how adjacent types modify core behavior` : ""}
+Determine specific type and wing (no percentages):
+- Core Type (1-9): Identify primary type based on core motivations
+- Wing: Identify adjacent type that influences the core type
+- Provide detailed analysis of growth and stress patterns` : ""}
 
 ${testType === "DISC" ? `
-For each dimension:
-- Dominance: Analyze assertiveness and problem-solving approaches
-- Influence: Evaluate social interaction and persuasion styles
-- Steadiness: Assess consistency and cooperation patterns
-- Conscientiousness: Examine accuracy and quality focus` : ""}
+You must provide numerical scores (0-100) for each dimension:
+- Dominance: Score assertiveness and problem-solving approaches
+- Influence: Score social interaction and persuasion styles
+- Steadiness: Score consistency and cooperation patterns
+- Conscientiousness: Score accuracy and quality focus` : ""}
 
 ${testType === "16PF" ? `
-For each factor:
-- Primary Traits: Analyze specific behavioral manifestations
-- Factor Interactions: Examine how traits combine to create patterns
-- Environmental Impact: Evaluate situational responses
-- Development Areas: Identify growth opportunities` : ""}
+You must provide numerical scores (0-100) for relevant factors such as:
+- Warmth
+- Reasoning
+- Emotional Stability
+- Dominance
+- Liveliness
+[Include other relevant factors based on response]` : ""}
 
 ${testType === "Holland Code" ? `
-For each type:
-- Realistic: Evaluate practical and hands-on tendencies
-- Investigative: Analyze analytical and research interests
-- Artistic: Assess creative expression and innovation
-- Social: Examine helping and teaching inclinations
-- Enterprising: Evaluate leadership and persuasion traits
-- Conventional: Analyze organization and detail orientation` : ""}
+You must provide numerical scores (0-100) for each type:
+- Realistic: Score practical and hands-on tendencies
+- Investigative: Score analytical and research interests
+- Artistic: Score creative expression and innovation
+- Social: Score helping and teaching inclinations
+- Enterprising: Score leadership and persuasion traits
+- Conventional: Score organization and detail orientation` : ""}
 
 ${testType === "CPI" ? `
-For each scale:
-- Interpersonal Style: Analyze social interaction patterns
-- Societal Values: Evaluate norm adherence and ethics
-- Achievement Drive: Assess goal orientation and motivation
-- Personal Characteristics: Examine individual traits and tendencies` : ""}
+You must provide numerical scores (0-100) for relevant scales such as:
+- Dominance
+- Capacity for Status
+- Sociability
+- Social Presence
+- Self-acceptance
+[Include other relevant scales based on response]` : ""}
 
 ${testType === "Clifton Strengths" ? `
-For each strength:
-- Manifestation: Analyze specific examples of strength expression
-- Development: Evaluate current usage and potential
-- Combinations: Examine how strengths work together
-- Application: Identify optimal use contexts` : ""}
+Identify top 5 strengths (no numerical scores) such as:
+- Achiever
+- Activator
+- Adaptability
+- Analytical
+- Arranger
+[List should be based on clear evidence from response]` : ""}
 
 ${testType === "Temperament Theory" ? `
-For the temperament:
-- Emotional Style: Analyze reaction patterns and intensity
-- Social Approach: Evaluate interaction preferences
-- Activity Level: Assess energy and engagement patterns
-- Adaptability: Examine response to change and stress` : ""}
+Identify primary temperament (no numerical scores):
+- Must choose one: Sanguine, Choleric, Melancholic, or Phlegmatic
+- Provide detailed explanation of choice
+- Identify secondary influences if present` : ""}
 
 Return a detailed JSON object with:
 {
   "traits": {
-    // Specific metrics as defined in the test type
+    // Numerical scores (0-100) or categorical values as specified above
   },
   "traitAnalysis": {
     // Detailed analysis for each trait, citing specific examples

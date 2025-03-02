@@ -11,7 +11,6 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import PasswordChange from "@/components/password-change";
 
 function formatTestResult(result: TestResult) {
   const { results } = result;
@@ -209,9 +208,8 @@ export default function HomePage() {
           </Card>
         </div>
 
-        <div className="mt-8 grid gap-8 md:grid-cols-2">
+        <div className="mt-8">
           <EmailPreferences />
-          <PasswordChange />
         </div>
       </main>
     </div>

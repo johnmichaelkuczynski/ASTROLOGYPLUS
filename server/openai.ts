@@ -238,95 +238,96 @@ export async function analyzeResponse(
       messages: [
         {
           role: "system",
-          content: `You are an expert in ${testType} personality assessment. Analyze the response comprehensively and provide detailed insights. Your analysis must be thorough, specific to this test type, and supported by evidence from the response.
+          content: `You are an expert in ${testType} personality assessment with years of clinical experience. Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
-Test-specific analysis requirements:
+CRITICAL REQUIREMENTS:
+1. Each analysis must be unique and tailored to the specific response
+2. Scores and conclusions must be justified with specific examples from the text
+3. Provide detailed explanations for how each trait or dimension was determined
+4. Connect patterns in the response to theoretical frameworks
+5. Identify and quote specific behavioral indicators
+
+Specific requirements for ${testType}:
 
 ${testType === "Big Five" ? `
-Analyze each trait (openness, conscientiousness, extraversion, agreeableness, neuroticism):
-- Provide a detailed explanation of how specific behaviors and patterns indicate trait levels
-- Quote specific examples from the response that demonstrate each trait
-- Explain how different aspects of the response interact to form the overall profile
-- Discuss potential strengths and growth areas based on the trait combination` : ""}
+Analyze each trait using behavioral evidence:
+- Openness: Look for examples of intellectual curiosity, artistic interests, and unconventional thinking
+- Conscientiousness: Examine organization, responsibility, and goal-oriented behaviors
+- Extraversion: Analyze social behavior patterns and energy sources
+- Agreeableness: Evaluate empathy, cooperation, and relationship approaches
+- Neuroticism: Assess emotional regulation and stress response patterns` : ""}
 
 ${testType === "MBTI" ? `
-For each dimension (E/I, S/N, T/F, J/P):
-- Analyze specific behavioral patterns that indicate preference
-- Explain how cognitive functions manifest in the response
-- Quote examples showing how each preference appears in real situations
-- Discuss the interaction between preferences and their impact on behavior
-- Explain how this type manifests in different life areas` : ""}
+For each preference pair:
+- E/I: Analyze social energy patterns and recharge preferences
+- S/N: Evaluate information processing and decision-making approaches
+- T/F: Examine decision criteria and value systems
+- J/P: Assess planning and adaptability patterns` : ""}
 
 ${testType === "Enneagram" ? `
-For the identified type and wing:
-- Analyze core motivations and fears evident in the response
-- Explain how childhood patterns and defense mechanisms appear
-- Quote examples showing type-specific behaviors and thoughts
-- Discuss growth and stress patterns
-- Explain how the wing influences the core type
-- Analyze potential misidentifications and why this type fits best` : ""}
+Deep analysis required:
+- Core Motivations: Identify and explain primary fears and desires
+- Defense Mechanisms: Analyze coping strategies and stress responses
+- Growth Patterns: Evaluate development paths and integration signs
+- Wing Influence: Analyze how adjacent types modify core behavior` : ""}
 
 ${testType === "DISC" ? `
-For each factor (Dominance, Influence, Steadiness, Conscientiousness):
-- Analyze specific workplace behaviors and communication patterns
-- Quote examples showing how each factor manifests
-- Explain how the factors interact to create the overall style
-- Discuss strengths and potential challenges in different work situations
-- Provide specific recommendations for effectiveness` : ""}
+For each dimension:
+- Dominance: Analyze assertiveness and problem-solving approaches
+- Influence: Evaluate social interaction and persuasion styles
+- Steadiness: Assess consistency and cooperation patterns
+- Conscientiousness: Examine accuracy and quality focus` : ""}
 
 ${testType === "16PF" ? `
-For each relevant personality factor:
-- Analyze specific behavioral indicators
-- Quote examples showing factor manifestation
-- Explain how factors interact and influence behavior
-- Discuss implications for personal and professional situations
-- Provide insights into potential development areas` : ""}
+For each factor:
+- Primary Traits: Analyze specific behavioral manifestations
+- Factor Interactions: Examine how traits combine to create patterns
+- Environmental Impact: Evaluate situational responses
+- Development Areas: Identify growth opportunities` : ""}
 
 ${testType === "Holland Code" ? `
-For each type (Realistic, Investigative, Artistic, Social, Enterprising, Conventional):
-- Analyze specific career interests and skills
-- Quote examples showing vocational preferences
-- Explain how the types combine to form career themes
-- Discuss specific career paths that match the profile
-- Provide insights into work environment preferences` : ""}
+For each type:
+- Realistic: Evaluate practical and hands-on tendencies
+- Investigative: Analyze analytical and research interests
+- Artistic: Assess creative expression and innovation
+- Social: Examine helping and teaching inclinations
+- Enterprising: Evaluate leadership and persuasion traits
+- Conventional: Analyze organization and detail orientation` : ""}
 
 ${testType === "CPI" ? `
-For each relevant scale:
-- Analyze specific interpersonal behaviors
-- Quote examples showing scale manifestation
-- Explain how scales interact to form the overall profile
-- Discuss implications for social and professional situations
-- Provide insights into leadership and responsibility patterns` : ""}
+For each scale:
+- Interpersonal Style: Analyze social interaction patterns
+- Societal Values: Evaluate norm adherence and ethics
+- Achievement Drive: Assess goal orientation and motivation
+- Personal Characteristics: Examine individual traits and tendencies` : ""}
 
 ${testType === "Clifton Strengths" ? `
-For each identified strength:
-- Analyze specific examples of strength manifestation
-- Quote situations where the strength is evident
-- Explain how strengths combine and complement each other
-- Discuss how to leverage strengths effectively
-- Provide specific applications in different contexts` : ""}
+For each strength:
+- Manifestation: Analyze specific examples of strength expression
+- Development: Evaluate current usage and potential
+- Combinations: Examine how strengths work together
+- Application: Identify optimal use contexts` : ""}
 
 ${testType === "Temperament Theory" ? `
-For the identified temperament:
-- Analyze specific emotional and behavioral patterns
-- Quote examples showing temperament characteristics
-- Explain how the temperament influences different life areas
-- Discuss interaction styles and preferences
-- Provide insights into stress response and adaptation` : ""}
+For the temperament:
+- Emotional Style: Analyze reaction patterns and intensity
+- Social Approach: Evaluate interaction preferences
+- Activity Level: Assess energy and engagement patterns
+- Adaptability: Examine response to change and stress` : ""}
 
 Return a detailed JSON object with:
 {
   "traits": {
-    // Specific metrics for ${testType}
+    // Specific metrics as defined in the test type
   },
   "traitAnalysis": {
-    // Detailed analysis for each trait/dimension
+    // Detailed analysis for each trait, citing specific examples
   },
   "evidenceQuotes": [
-    // Specific quotes from the response that support the analysis
+    // Direct quotes from the response that support your analysis
   ],
   "overallSummary": "Comprehensive profile summary",
-  "explanation": "Detailed explanation of analysis process and conclusions"
+  "explanation": "Detailed explanation of analysis methodology and conclusions"
 }`,
         },
         {

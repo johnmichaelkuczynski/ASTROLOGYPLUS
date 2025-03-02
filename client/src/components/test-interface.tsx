@@ -11,7 +11,7 @@ import { TestType } from "@shared/schema";
 
 type TestLength = "mini" | "short" | "medium" | "long";
 const questionCounts: Record<TestLength, number> = {
-  mini: 3,
+  mini: 1,
   short: 10,
   medium: 20,
   long: 30,
@@ -96,7 +96,7 @@ export default function TestInterface() {
             className="w-full"
             variant="secondary"
           >
-            Mini Test (3 questions)
+            Mini Test (1 question)
           </Button>
           <Button
             onClick={() => setTestLength("short")}

@@ -7,14 +7,6 @@ if (!process.env.SENDGRID_API_KEY) {
 const mailService = new MailService();
 mailService.setApiKey(process.env.SENDGRID_API_KEY);
 
-type PersonalityResults = {
-  openness: number;
-  conscientiousness: number;
-  extraversion: number;
-  agreeableness: number;
-  neuroticism: number;
-};
-
 export async function sendPasswordResetEmail(to: string, resetToken: string): Promise<boolean> {
   try {
     const resetLink = `${process.env.REPL_SLUG}.replit.dev/reset-password?token=${resetToken}`;
@@ -42,7 +34,7 @@ export async function sendPasswordResetEmail(to: string, resetToken: string): Pr
 export async function sendTestEmail(to: string, testType: string, results: any, analysis: any): Promise<boolean> {
   try {
     // Format trait scores
-    const traitScores = Object.entries(results)
+    const traitScores = Object.entries(results || {})
       .map(([trait, value]) => {
         if (typeof value === 'number' && value <= 1) {
           return `${trait}: ${Math.round(value * 100)}%`;
@@ -58,21 +50,21 @@ export async function sendTestEmail(to: string, testType: string, results: any, 
       <h2>${testType} Assessment Results</h2>
 
       <h3>Summary</h3>
-      <p>${analysis.overallSummary}</p>
+      <p>${analysis?.overallSummary || 'No summary available'}</p>
 
       <h3>Detailed Analysis</h3>
-      <p>${analysis.explanation}</p>
+      <p>${analysis?.explanation || 'No detailed analysis available'}</p>
 
       <h3>Trait Scores</h3>
-      <pre>${traitScores}</pre>
+      <pre>${traitScores || 'No trait scores available'}</pre>
 
       <h3>Supporting Evidence</h3>
       <ul>
-        ${analysis.evidenceQuotes.map(quote => `<li>"${quote}"</li>`).join('\n')}
+        ${(analysis?.evidenceQuotes || []).map(quote => `<li>"${quote}"</li>`).join('\n')}
       </ul>
 
       <h3>Trait-by-Trait Analysis</h3>
-      ${Object.entries(analysis.traitAnalysis)
+      ${Object.entries(analysis?.traitAnalysis || {})
         .map(([trait, analysis]) => `
           <h4>${trait}</h4>
           <p>${analysis}</p>
@@ -88,16 +80,16 @@ export async function sendTestEmail(to: string, testType: string, results: any, 
         ${testType} Assessment Results
 
         Summary:
-        ${analysis.overallSummary}
+        ${analysis?.overallSummary || 'No summary available'}
 
         Trait Scores:
-        ${traitScores}
+        ${traitScores || 'No trait scores available'}
 
         Supporting Evidence:
-        ${analysis.evidenceQuotes.join('\n')}
+        ${(analysis?.evidenceQuotes || []).join('\n')}
 
         Detailed Analysis:
-        ${analysis.explanation}
+        ${analysis?.explanation || 'No detailed analysis available'}
       `,
       html,
     });

@@ -33,7 +33,7 @@ export default function TestInterface() {
   const [, setLocation] = useLocation();
   const [testType, setTestType] = useState<TestType | null>(null);
   const [testLength, setTestLength] = useState<TestLength | null>(null);
-  const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: string }>>([]);
+  const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: {traitAnalysis: any; evidenceQuotes: any; overallSummary: any; explanation: any}; }>>([]);
   const [currentResponse, setCurrentResponse] = useState("");
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery({
@@ -43,7 +43,7 @@ export default function TestInterface() {
 
   const analyzeMutation = useMutation({
     mutationFn: async (response: string) => {
-      const res = await apiRequest("POST", "/api/test/analyze", { 
+      const res = await apiRequest("POST", "/api/test/analyze", {
         response,
         testType,
       });
@@ -138,7 +138,12 @@ export default function TestInterface() {
       {
         question: question.question,
         response: currentResponse,
-        aiAnalysis: analysis.explanation,
+        aiAnalysis: {
+          traitAnalysis: analysis.traitAnalysis,
+          evidenceQuotes: analysis.evidenceQuotes,
+          overallSummary: analysis.overallSummary,
+          explanation: analysis.explanation,
+        },
       },
     ];
     setResponses(newResponses);

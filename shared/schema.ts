@@ -32,7 +32,12 @@ export const testResults = pgTable("test_results", {
   responses: jsonb("responses").$type<Array<{
     question: string;
     response: string;
-    aiAnalysis: string;
+    aiAnalysis: {
+      traitAnalysis: Record<string, string>;
+      evidenceQuotes: string[];
+      overallSummary: string;
+      explanation: string;
+    };
   }>>(),
   results: jsonb("results").$type<{
     // Big Five results

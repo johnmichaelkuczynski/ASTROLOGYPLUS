@@ -5,6 +5,12 @@ import { useQuery } from "@tanstack/react-query";
 import { TestResult } from "@shared/schema";
 import { useLocation } from "wouter";
 import EmailPreferences from "@/components/email-preferences";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
 
 function formatTestResult(result: TestResult) {
   const { results } = result;
@@ -120,29 +126,79 @@ export default function HomePage() {
             </CardHeader>
             <CardContent>
               {results?.length ? (
-                <div className="space-y-4">
+                <div className="space-y-6">
                   {results.map((result) => (
-                    <div
+                    <Accordion
                       key={result.id}
-                      className="p-4 border rounded-lg space-y-2"
+                      type="single"
+                      collapsible
+                      className="border rounded-lg"
                     >
-                      <div className="flex justify-between text-sm text-muted-foreground">
-                        <span>{result.testType}</span>
-                        <span>{new Date(result.completedAt).toLocaleDateString()}</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {formatTestResult(result).map(([trait, value]) => (
-                          <div key={trait}>
-                            <div className="text-sm font-medium">{trait}</div>
-                            <div className="text-sm">
-                              {typeof value === 'number' && value <= 1 
-                                ? `${Math.round(value * 100)}%`
-                                : value}
+                      <AccordionItem value="results">
+                        <AccordionTrigger className="px-4">
+                          <div className="flex justify-between items-center w-full">
+                            <span>{result.testType}</span>
+                            <span className="text-sm text-muted-foreground">
+                              {new Date(result.completedAt).toLocaleDateString()}
+                            </span>
+                          </div>
+                        </AccordionTrigger>
+                        <AccordionContent className="px-4 pb-4">
+                          <div className="space-y-6">
+                            {/* Overall Summary */}
+                            <div>
+                              <h3 className="font-medium mb-2">Summary</h3>
+                              <p className="text-sm text-muted-foreground">
+                                {result.responses[0]?.aiAnalysis?.overallSummary || 
+                                 "No summary available"}
+                              </p>
+                            </div>
+
+                            {/* Traits and Scores */}
+                            <div>
+                              <h3 className="font-medium mb-2">Traits</h3>
+                              <div className="grid grid-cols-2 gap-4">
+                                {formatTestResult(result).map(([trait, value]) => (
+                                  <div key={trait} className="space-y-1">
+                                    <div className="text-sm font-medium">{trait}</div>
+                                    <div className="text-sm">
+                                      {typeof value === 'number' && value <= 1 
+                                        ? `${Math.round(value * 100)}%`
+                                        : value}
+                                    </div>
+                                    {/* Detailed Analysis for each trait */}
+                                    <p className="text-xs text-muted-foreground">
+                                      {result.responses[0]?.aiAnalysis?.traitAnalysis?.[trait] || ""}
+                                    </p>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Supporting Evidence */}
+                            <div>
+                              <h3 className="font-medium mb-2">Supporting Evidence</h3>
+                              <ul className="text-sm space-y-2">
+                                {(result.responses[0]?.aiAnalysis?.evidenceQuotes || []).map((quote, index) => (
+                                  <li key={index} className="text-muted-foreground">
+                                    "{quote}"
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+
+                            {/* Detailed Analysis */}
+                            <div>
+                              <h3 className="font-medium mb-2">Analysis Process</h3>
+                              <p className="text-sm text-muted-foreground">
+                                {result.responses[0]?.aiAnalysis?.explanation || 
+                                 "No detailed analysis available"}
+                              </p>
                             </div>
                           </div>
-                        ))}
-                      </div>
-                    </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    </Accordion>
                   ))}
                 </div>
               ) : (

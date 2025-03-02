@@ -9,51 +9,56 @@ type PersonalityQuestion = {
   followUp?: string;
 };
 
+type PersonalityResults = {
+  // Big Five results (all scores 0-1)
+  openness?: number;
+  conscientiousness?: number;
+  extraversion?: number;
+  agreeableness?: number;
+  neuroticism?: number;
+  // MBTI results
+  mindEnergy?: "E" | "I";
+  informationProcessing?: "S" | "N";
+  decisionMaking?: "T" | "F";
+  lifestyle?: "J" | "P";
+  // Enneagram results (type: 1-9, wing: adjacent type)
+  type?: number;
+  wing?: number;
+  // DISC results (all scores 0-1)
+  dominance?: number;
+  influence?: number;
+  steadiness?: number;
+  conscientiousness?: number;
+  // 16PF results (all scores 0-1)
+  factors?: Record<string, number>;
+  // Holland Code results (all scores 0-1)
+  realistic?: number;
+  investigative?: number;
+  artistic?: number;
+  social?: number;
+  enterprising?: number;
+  conventional?: number;
+  // CPI results (all scores 0-1)
+  scales?: Record<string, number>;
+  // Clifton Strengths results (top 5 strengths)
+  strengths?: string[];
+  // Temperament Theory results
+  temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
+};
+
 type PersonalityAnalysis = {
-  traits: {
-    // Big Five results (all scores 0-1)
-    openness?: number;
-    conscientiousness?: number;
-    extraversion?: number;
-    agreeableness?: number;
-    neuroticism?: number;
-    // MBTI results
-    mindEnergy?: "E" | "I";
-    informationProcessing?: "S" | "N";
-    decisionMaking?: "T" | "F";
-    lifestyle?: "J" | "P";
-    // Enneagram results (type: 1-9, wing: adjacent type)
-    type?: number;
-    wing?: number;
-    // DISC results (all scores 0-1)
-    dominance?: number;
-    influence?: number;
-    steadiness?: number;
-    conscientiousness?: number;
-    // 16PF results (all scores 0-1)
-    factors?: Record<string, number>;
-    // Holland Code results (all scores 0-1)
-    realistic?: number;
-    investigative?: number;
-    artistic?: number;
-    social?: number;
-    enterprising?: number;
-    conventional?: number;
-    // CPI results (all scores 0-1)
-    scales?: Record<string, number>;
-    // Clifton Strengths results (top 5 strengths)
-    strengths?: string[];
-    // Temperament Theory results
-    temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
-  };
+  traits: PersonalityResults;
   explanation: string;
+  traitAnalysis: Record<string, string>; // Detailed analysis for each trait
+  evidenceQuotes: string[]; // Key quotes from responses that informed the analysis
+  overallSummary: string; // High-level summary of personality profile
 };
 
 function normalizeScore(score: number): number {
   return Math.max(0, Math.min(1, score));
 }
 
-function normalizeTraits(traits: PersonalityAnalysis['traits'], testType: TestType): PersonalityAnalysis['traits'] {
+function normalizeTraits(traits: PersonalityResults, testType: TestType): PersonalityResults {
   switch (testType) {
     case "Big Five":
       return {
@@ -132,7 +137,20 @@ export async function getNextQuestion(
       messages: [
         {
           role: "system",
-          content: `You are a professional personality test interviewer conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. Return response in JSON format with the following structure:
+          content: `You are a professional personality test interviewer conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. Consider the following test-specific guidelines:
+
+For ${testType}:
+${testType === "Big Five" ? "Focus on questions that reveal openness, conscientiousness, extraversion, agreeableness, and neuroticism." : ""}
+${testType === "MBTI" ? "Focus on questions that help determine E/I, S/N, T/F, and J/P preferences." : ""}
+${testType === "Enneagram" ? "Focus on questions that help identify the primary type (1-9) and wing." : ""}
+${testType === "DISC" ? "Focus on questions about workplace behavior, leadership style, and communication preferences." : ""}
+${testType === "16PF" ? "Focus on questions that assess the primary personality factors." : ""}
+${testType === "Holland Code" ? "Focus on questions about career interests, work preferences, and skills." : ""}
+${testType === "CPI" ? "Focus on questions about interpersonal behavior, social norms, and values." : ""}
+${testType === "Clifton Strengths" ? "Focus on questions about natural talents, achievements, and situations where the person excels." : ""}
+${testType === "Temperament Theory" ? "Focus on questions about emotional responses, activity levels, and social interaction patterns." : ""}
+
+Return response in JSON format with the following structure:
 {
   "question": "the main question text",
   "followUp": "optional follow up prompt to encourage detailed response"
@@ -166,22 +184,62 @@ export async function analyzeResponse(
       messages: [
         {
           role: "system",
-          content: `You are an expert in ${testType} personality assessment. Analyze the response and provide scores according to these guidelines:
+          content: `You are an expert in ${testType} personality assessment. Analyze the response comprehensively and provide detailed insights according to these guidelines:
 
 For numerical scores, always use values between 0 and 1 (e.g., 0.7 for 70%).
 
-Test-specific guidelines:
-- Big Five: Score each trait (openness, conscientiousness, extraversion, agreeableness, neuroticism) from 0 to 1
-- DISC: Score each factor (dominance, influence, steadiness, conscientiousness) from 0 to 1
-- Holland Code: Score each type (realistic, investigative, artistic, social, enterprising, conventional) from 0 to 1
-- 16PF: Provide normalized factor scores (0-1) for relevant personality factors
-- CPI: Provide normalized scale scores (0-1) for relevant scales
-- Enneagram: Identify primary type (1-9) and wing
-- MBTI: Determine each dimension (E/I, S/N, T/F, J/P)
-- Clifton Strengths: List top 5 strengths (no scores needed)
-- Temperament Theory: Identify primary temperament (Sanguine/Choleric/Melancholic/Phlegmatic)
+Test-specific requirements:
+${testType === "Big Five" ? `
+- Score each trait (openness, conscientiousness, extraversion, agreeableness, neuroticism) from 0 to 1
+- Explain how specific response elements indicate each trait level
+- Connect behavioral examples to trait scores` : ""}
+${testType === "MBTI" ? `
+- Determine each dimension (E/I, S/N, T/F, J/P)
+- Provide specific evidence for each preference
+- Explain how responses indicate cognitive functions` : ""}
+${testType === "Enneagram" ? `
+- Identify primary type (1-9) and wing
+- Explain core motivations and fears
+- Connect response patterns to type characteristics` : ""}
+${testType === "DISC" ? `
+- Score each factor (dominance, influence, steadiness, conscientiousness) from 0 to 1
+- Analyze behavioral tendencies
+- Connect workplace scenarios to DISC profile` : ""}
+${testType === "16PF" ? `
+- Provide normalized factor scores (0-1) for relevant personality factors
+- Explain how responses indicate each factor
+- Describe behavioral implications` : ""}
+${testType === "Holland Code" ? `
+- Score each type (realistic, investigative, artistic, social, enterprising, conventional) from 0 to 1
+- Connect interests to career themes
+- Explain vocational implications` : ""}
+${testType === "CPI" ? `
+- Provide normalized scale scores (0-1) for relevant scales
+- Analyze interpersonal style
+- Connect responses to social outcomes` : ""}
+${testType === "Clifton Strengths" ? `
+- Identify top 5 strengths
+- Provide specific examples from responses
+- Explain how strengths manifest` : ""}
+${testType === "Temperament Theory" ? `
+- Identify primary temperament (Sanguine/Choleric/Melancholic/Phlegmatic)
+- Analyze emotional patterns
+- Connect responses to temperament characteristics` : ""}
 
-Return response in JSON format with appropriate traits for ${testType} and an explanation.`,
+Return a JSON object with:
+{
+  "traits": {
+    // Relevant metrics for ${testType}
+  },
+  "traitAnalysis": {
+    // For each trait/dimension, provide detailed analysis
+  },
+  "evidenceQuotes": [
+    // Key quotes from the response that informed the analysis
+  ],
+  "overallSummary": "High-level summary of personality profile",
+  "explanation": "Detailed explanation of the analysis process"
+}`,
         },
         {
           role: "user",
@@ -199,7 +257,10 @@ Return response in JSON format with appropriate traits for ${testType} and an ex
     console.error("Error analyzing response:", error);
     return {
       traits: {},
-      explanation: "Unable to analyze response.",
+      traitAnalysis: {},
+      evidenceQuotes: [],
+      overallSummary: "Unable to analyze response.",
+      explanation: "An error occurred during analysis.",
     };
   }
 }

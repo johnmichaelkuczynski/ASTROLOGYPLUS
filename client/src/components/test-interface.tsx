@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Loader2 } from "lucide-react";
+import { Loader2, Home, RefreshCcw } from "lucide-react";
 import { TestType } from "@shared/schema";
 
 type TestLength = "mini" | "short" | "medium" | "long";
@@ -35,6 +35,7 @@ export default function TestInterface() {
   const [testLength, setTestLength] = useState<TestLength | null>(null);
   const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: {traitAnalysis: any; evidenceQuotes: any; overallSummary: any; explanation: any}; }>>([]);
   const [currentResponse, setCurrentResponse] = useState("");
+  const [isCompleted, setIsCompleted] = useState(false);
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery({
     queryKey: ["/api/test/question", testType, JSON.stringify(responses)],
@@ -156,6 +157,7 @@ export default function TestInterface() {
         responses: newResponses,
         results: analysis.traits,
       });
+      setIsCompleted(true);
     }
   };
 
@@ -165,6 +167,44 @@ export default function TestInterface() {
       handleSubmitResponse();
     }
   };
+
+  if (isCompleted) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Test Completed!</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <p className="text-muted-foreground">
+            Your {testType} assessment has been completed and your results have been saved.
+          </p>
+          <div className="flex flex-col gap-4">
+            <Button
+              onClick={() => setLocation("/")}
+              className="w-full"
+            >
+              <Home className="w-4 h-4 mr-2" />
+              Back to Home
+            </Button>
+            <Button
+              onClick={() => {
+                setTestType(null);
+                setTestLength(null);
+                setResponses([]);
+                setCurrentResponse("");
+                setIsCompleted(false);
+              }}
+              variant="outline"
+              className="w-full"
+            >
+              <RefreshCcw className="w-4 h-4 mr-2" />
+              Take Another Test
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <Card>

@@ -93,7 +93,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ message: "Password updated successfully" });
   });
 
-  // Existing routes remain unchanged
+  // Existing routes
   app.get("/api/test/question", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -161,6 +161,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({ message: "Test email sent successfully" });
     } else {
       res.status(500).json({ message: "Failed to send test email" });
+    }
+  });
+
+  app.post("/api/email/test-result", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const { testId } = req.body;
+    if (!testId) {
+      return res.status(400).json({ message: "Test ID is required" });
+    }
+
+    const user = await storage.getUser(req.user.id);
+    if (!user) return res.sendStatus(404);
+
+    const results = await storage.getTestResults(user.id);
+    const testResult = results.find(r => r.id === testId);
+
+    if (!testResult) {
+      return res.status(404).json({ message: "Test result not found" });
+    }
+
+    const success = await sendTestEmail(
+      user.username,
+      testResult.testType,
+      testResult.results,
+      testResult.responses[0]?.aiAnalysis || {}
+    );
+
+    if (success) {
+      res.json({ message: "Test results sent successfully" });
+    } else {
+      res.status(500).json({ message: "Failed to send test results" });
     }
   });
 

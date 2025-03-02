@@ -39,23 +39,67 @@ export async function sendPasswordResetEmail(to: string, resetToken: string): Pr
   }
 }
 
-export async function sendTestEmail(to: string, results?: PersonalityResults): Promise<boolean> {
+export async function sendTestEmail(to: string, testType: string, results: any, analysis: any): Promise<boolean> {
   try {
-    const subject = results ? 'Your Personality Test Results' : 'Email Notification Test';
-    const text = results 
-      ? `Here are your Big Five personality results:\n\n` +
-        `Openness: ${Math.round(results.openness * 100)}%\n` +
-        `Conscientiousness: ${Math.round(results.conscientiousness * 100)}%\n` +
-        `Extraversion: ${Math.round(results.extraversion * 100)}%\n` +
-        `Agreeableness: ${Math.round(results.agreeableness * 100)}%\n` +
-        `Neuroticism: ${Math.round(results.neuroticism * 100)}%`
-      : 'This is a test email from your Personality Insights platform. If you received this, email notifications are working correctly!';
+    // Format trait scores
+    const traitScores = Object.entries(results)
+      .map(([trait, value]) => {
+        if (typeof value === 'number' && value <= 1) {
+          return `${trait}: ${Math.round(value * 100)}%`;
+        } else if (typeof value === 'string' || typeof value === 'number') {
+          return `${trait}: ${value}`;
+        }
+        return null;
+      })
+      .filter(Boolean)
+      .join('\n');
+
+    const html = `
+      <h2>${testType} Assessment Results</h2>
+
+      <h3>Summary</h3>
+      <p>${analysis.overallSummary}</p>
+
+      <h3>Detailed Analysis</h3>
+      <p>${analysis.explanation}</p>
+
+      <h3>Trait Scores</h3>
+      <pre>${traitScores}</pre>
+
+      <h3>Supporting Evidence</h3>
+      <ul>
+        ${analysis.evidenceQuotes.map(quote => `<li>"${quote}"</li>`).join('\n')}
+      </ul>
+
+      <h3>Trait-by-Trait Analysis</h3>
+      ${Object.entries(analysis.traitAnalysis)
+        .map(([trait, analysis]) => `
+          <h4>${trait}</h4>
+          <p>${analysis}</p>
+        `)
+        .join('\n')}
+    `;
 
     await mailService.send({
       to,
       from: to, // Using the same email address as both sender and recipient for testing
-      subject,
-      text,
+      subject: `Your ${testType} Assessment Results`,
+      text: `
+        ${testType} Assessment Results
+
+        Summary:
+        ${analysis.overallSummary}
+
+        Trait Scores:
+        ${traitScores}
+
+        Supporting Evidence:
+        ${analysis.evidenceQuotes.join('\n')}
+
+        Detailed Analysis:
+        ${analysis.explanation}
+      `,
+      html,
     });
     return true;
   } catch (error) {

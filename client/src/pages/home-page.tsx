@@ -11,6 +11,10 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { Loader2, Mail } from "lucide-react";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 function formatTestResult(result: TestResult) {
   const { results } = result;
@@ -83,9 +87,30 @@ function formatTestResult(result: TestResult) {
 export default function HomePage() {
   const { user, logoutMutation } = useAuth();
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
 
   const { data: results } = useQuery<TestResult[]>({
     queryKey: ["/api/test/results"],
+  });
+
+  const emailResultsMutation = useMutation({
+    mutationFn: async (testId: number) => {
+      const res = await apiRequest("POST", "/api/email/test-result", { testId });
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Results Sent",
+        description: "Test results have been sent to your email",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to Send Results",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
 
   return (
@@ -145,6 +170,23 @@ export default function HomePage() {
                         </AccordionTrigger>
                         <AccordionContent className="px-4 pb-4">
                           <div className="space-y-6">
+                            {/* Email Results Button */}
+                            <div className="flex justify-end">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => emailResultsMutation.mutate(result.id)}
+                                disabled={emailResultsMutation.isPending}
+                              >
+                                {emailResultsMutation.isPending ? (
+                                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                ) : (
+                                  <Mail className="w-4 h-4 mr-2" />
+                                )}
+                                Email Results
+                              </Button>
+                            </div>
+
                             {/* Overall Summary */}
                             <div>
                               <h3 className="font-medium mb-2">Summary</h3>
@@ -166,7 +208,6 @@ export default function HomePage() {
                                         ? `${Math.round(value * 100)}%`
                                         : value}
                                     </div>
-                                    {/* Detailed Analysis for each trait */}
                                     <p className="text-xs text-muted-foreground">
                                       {result.responses[0]?.aiAnalysis?.traitAnalysis?.[trait] || ""}
                                     </p>

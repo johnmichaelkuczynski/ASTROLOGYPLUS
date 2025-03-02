@@ -5,10 +5,50 @@ import { storage } from "./storage";
 import { getNextQuestion, analyzeResponse } from "./openai";
 import { insertTestResultSchema, TestType } from "@shared/schema";
 import { sendTestEmail } from "./email";
+import { scrypt, randomBytes, timingSafeEqual } from "crypto";
+import { promisify } from "util";
+
+const scryptAsync = promisify(scrypt);
+
+async function hashPassword(password: string) {
+  const salt = randomBytes(16).toString("hex");
+  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
+  return `${buf.toString("hex")}.${salt}`;
+}
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
+  // Add password change endpoint
+  app.post("/api/user/change-password", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: "Missing required fields" });
+    }
+
+    // Get user from storage
+    const user = await storage.getUser(req.user.id);
+    if (!user) return res.sendStatus(404);
+
+    // Compare current password
+    const [hashedPassword, salt] = user.password.split(".");
+    const hashedBuf = Buffer.from(hashedPassword, "hex");
+    const suppliedBuf = (await scryptAsync(currentPassword, salt, 64)) as Buffer;
+
+    if (!timingSafeEqual(hashedBuf, suppliedBuf)) {
+      return res.status(401).json({ message: "Current password is incorrect" });
+    }
+
+    // Hash new password and update
+    const newHashedPassword = await hashPassword(newPassword);
+    await storage.updateUserPassword(user.id, newHashedPassword);
+
+    res.json({ message: "Password updated successfully" });
+  });
+
+  // Existing routes remain unchanged
   app.get("/api/test/question", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 

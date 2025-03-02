@@ -11,6 +11,7 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import PasswordChange from "@/components/password-change";
 
 function formatTestResult(result: TestResult) {
   const { results } = result;
@@ -149,8 +150,8 @@ export default function HomePage() {
                             <div>
                               <h3 className="font-medium mb-2">Summary</h3>
                               <p className="text-sm text-muted-foreground">
-                                {result.responses[0]?.aiAnalysis?.overallSummary || 
-                                 "No summary available"}
+                                {result.responses[0]?.aiAnalysis?.overallSummary ||
+                                  "No summary available"}
                               </p>
                             </div>
 
@@ -162,7 +163,7 @@ export default function HomePage() {
                                   <div key={trait} className="space-y-1">
                                     <div className="text-sm font-medium">{trait}</div>
                                     <div className="text-sm">
-                                      {typeof value === 'number' && value <= 1 
+                                      {typeof value === 'number' && value <= 1
                                         ? `${Math.round(value * 100)}%`
                                         : value}
                                     </div>
@@ -191,8 +192,8 @@ export default function HomePage() {
                             <div>
                               <h3 className="font-medium mb-2">Analysis Process</h3>
                               <p className="text-sm text-muted-foreground">
-                                {result.responses[0]?.aiAnalysis?.explanation || 
-                                 "No detailed analysis available"}
+                                {result.responses[0]?.aiAnalysis?.explanation ||
+                                  "No detailed analysis available"}
                               </p>
                             </div>
                           </div>
@@ -208,8 +209,9 @@ export default function HomePage() {
           </Card>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-8 grid gap-8 md:grid-cols-2">
           <EmailPreferences />
+          <PasswordChange />
         </div>
       </main>
     </div>

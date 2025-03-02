@@ -15,6 +15,7 @@ export interface IStorage {
     userId: number,
     preferences: NonNullable<User["emailPreferences"]>,
   ): Promise<NonNullable<User["emailPreferences"]>>;
+  updateUserPassword(userId: number, newPassword: string): Promise<void>;
 }
 
 export class MemStorage implements IStorage {
@@ -93,6 +94,14 @@ export class MemStorage implements IStorage {
     user.emailPreferences = preferences;
     this.users.set(userId, user);
     return preferences;
+  }
+
+  async updateUserPassword(userId: number, newPassword: string): Promise<void> {
+    const user = await this.getUser(userId);
+    if (!user) throw new Error("User not found");
+
+    user.password = newPassword;
+    this.users.set(userId, user);
   }
 }
 

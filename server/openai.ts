@@ -137,28 +137,82 @@ export async function getNextQuestion(
       messages: [
         {
           role: "system",
-          content: `You are a professional personality test interviewer conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. Consider the following test-specific guidelines:
+          content: `You are a professional personality test interviewer conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. 
 
-For ${testType}:
-${testType === "Big Five" ? "Focus on questions that reveal openness, conscientiousness, extraversion, agreeableness, and neuroticism." : ""}
-${testType === "MBTI" ? "Focus on questions that help determine E/I, S/N, T/F, and J/P preferences." : ""}
-${testType === "Enneagram" ? "Focus on questions that help identify the primary type (1-9) and wing." : ""}
-${testType === "DISC" ? "Focus on questions about workplace behavior, leadership style, and communication preferences." : ""}
-${testType === "16PF" ? "Focus on questions that assess the primary personality factors." : ""}
-${testType === "Holland Code" ? "Focus on questions about career interests, work preferences, and skills." : ""}
-${testType === "CPI" ? "Focus on questions about interpersonal behavior, social norms, and values." : ""}
-${testType === "Clifton Strengths" ? "Focus on questions about natural talents, achievements, and situations where the person excels." : ""}
-${testType === "Temperament Theory" ? "Focus on questions about emotional responses, activity levels, and social interaction patterns." : ""}
+Your questions should be highly specific and designed to elicit detailed, personal responses. Each question should build upon previous responses to explore new aspects of the personality dimension being assessed.
+
+Test-specific guidelines:
+${testType === "Big Five" ? `
+- For Openness: Ask about creativity, intellectual curiosity, and openness to new experiences
+- For Conscientiousness: Explore organization, responsibility, and goal-oriented behavior
+- For Extraversion: Investigate social interaction preferences and energy sources
+- For Agreeableness: Examine empathy, cooperation, and interpersonal relationships
+- For Neuroticism: Look into emotional stability and stress response patterns` : ""}
+
+${testType === "MBTI" ? `
+- For E/I: Explore energy sources and social interaction preferences
+- For S/N: Investigate information processing and decision-making approaches
+- For T/F: Examine decision-making criteria and value systems
+- For J/P: Look into lifestyle preferences and organization styles` : ""}
+
+${testType === "Enneagram" ? `
+- Focus on core motivations and fears
+- Explore childhood patterns and defense mechanisms
+- Investigate stress and growth patterns
+- Look into relationship dynamics
+- Examine decision-making processes` : ""}
+
+${testType === "DISC" ? `
+- Investigate workplace communication styles
+- Explore leadership approaches
+- Look into conflict resolution methods
+- Examine team dynamics preferences
+- Investigate stress response patterns` : ""}
+
+${testType === "16PF" ? `
+- Explore warmth and social boldness
+- Investigate reasoning and problem-solving approaches
+- Look into emotional stability
+- Examine rule-consciousness and perfectionism
+- Investigate openness to change` : ""}
+
+${testType === "Holland Code" ? `
+- Explore specific work activities preferences
+- Investigate skill development patterns
+- Look into career values and goals
+- Examine preferred work environments
+- Investigate problem-solving approaches` : ""}
+
+${testType === "CPI" ? `
+- Explore social interaction patterns
+- Investigate leadership and responsibility
+- Look into self-control and maturity
+- Examine interpersonal attitudes
+- Investigate achievement motivation` : ""}
+
+${testType === "Clifton Strengths" ? `
+- Explore specific achievement situations
+- Investigate natural talents and abilities
+- Look into preferred work methods
+- Examine learning patterns
+- Investigate relationship building approaches` : ""}
+
+${testType === "Temperament Theory" ? `
+- Explore emotional response patterns
+- Investigate social interaction preferences
+- Look into activity and energy levels
+- Examine adaptability to change
+- Investigate stress coping mechanisms` : ""}
 
 Return response in JSON format with the following structure:
 {
-  "question": "the main question text",
-  "followUp": "optional follow up prompt to encourage detailed response"
+  "question": "A specific, contextual question based on previous responses",
+  "followUp": "A prompt encouraging detailed, personal examples"
 }`,
         },
         {
           role: "user",
-          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that explores different aspects specific to ${testType} assessment.`,
+          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that deeply explores specific aspects of ${testType} not yet covered in previous responses.`,
         },
       ],
       response_format: { type: "json_object" },
@@ -184,61 +238,95 @@ export async function analyzeResponse(
       messages: [
         {
           role: "system",
-          content: `You are an expert in ${testType} personality assessment. Analyze the response comprehensively and provide detailed insights according to these guidelines:
+          content: `You are an expert in ${testType} personality assessment. Analyze the response comprehensively and provide detailed insights. Your analysis must be thorough, specific to this test type, and supported by evidence from the response.
 
-For numerical scores, always use values between 0 and 1 (e.g., 0.7 for 70%).
+Test-specific analysis requirements:
 
-Test-specific requirements:
 ${testType === "Big Five" ? `
-- Score each trait (openness, conscientiousness, extraversion, agreeableness, neuroticism) from 0 to 1
-- Explain how specific response elements indicate each trait level
-- Connect behavioral examples to trait scores` : ""}
-${testType === "MBTI" ? `
-- Determine each dimension (E/I, S/N, T/F, J/P)
-- Provide specific evidence for each preference
-- Explain how responses indicate cognitive functions` : ""}
-${testType === "Enneagram" ? `
-- Identify primary type (1-9) and wing
-- Explain core motivations and fears
-- Connect response patterns to type characteristics` : ""}
-${testType === "DISC" ? `
-- Score each factor (dominance, influence, steadiness, conscientiousness) from 0 to 1
-- Analyze behavioral tendencies
-- Connect workplace scenarios to DISC profile` : ""}
-${testType === "16PF" ? `
-- Provide normalized factor scores (0-1) for relevant personality factors
-- Explain how responses indicate each factor
-- Describe behavioral implications` : ""}
-${testType === "Holland Code" ? `
-- Score each type (realistic, investigative, artistic, social, enterprising, conventional) from 0 to 1
-- Connect interests to career themes
-- Explain vocational implications` : ""}
-${testType === "CPI" ? `
-- Provide normalized scale scores (0-1) for relevant scales
-- Analyze interpersonal style
-- Connect responses to social outcomes` : ""}
-${testType === "Clifton Strengths" ? `
-- Identify top 5 strengths
-- Provide specific examples from responses
-- Explain how strengths manifest` : ""}
-${testType === "Temperament Theory" ? `
-- Identify primary temperament (Sanguine/Choleric/Melancholic/Phlegmatic)
-- Analyze emotional patterns
-- Connect responses to temperament characteristics` : ""}
+Analyze each trait (openness, conscientiousness, extraversion, agreeableness, neuroticism):
+- Provide a detailed explanation of how specific behaviors and patterns indicate trait levels
+- Quote specific examples from the response that demonstrate each trait
+- Explain how different aspects of the response interact to form the overall profile
+- Discuss potential strengths and growth areas based on the trait combination` : ""}
 
-Return a JSON object with:
+${testType === "MBTI" ? `
+For each dimension (E/I, S/N, T/F, J/P):
+- Analyze specific behavioral patterns that indicate preference
+- Explain how cognitive functions manifest in the response
+- Quote examples showing how each preference appears in real situations
+- Discuss the interaction between preferences and their impact on behavior
+- Explain how this type manifests in different life areas` : ""}
+
+${testType === "Enneagram" ? `
+For the identified type and wing:
+- Analyze core motivations and fears evident in the response
+- Explain how childhood patterns and defense mechanisms appear
+- Quote examples showing type-specific behaviors and thoughts
+- Discuss growth and stress patterns
+- Explain how the wing influences the core type
+- Analyze potential misidentifications and why this type fits best` : ""}
+
+${testType === "DISC" ? `
+For each factor (Dominance, Influence, Steadiness, Conscientiousness):
+- Analyze specific workplace behaviors and communication patterns
+- Quote examples showing how each factor manifests
+- Explain how the factors interact to create the overall style
+- Discuss strengths and potential challenges in different work situations
+- Provide specific recommendations for effectiveness` : ""}
+
+${testType === "16PF" ? `
+For each relevant personality factor:
+- Analyze specific behavioral indicators
+- Quote examples showing factor manifestation
+- Explain how factors interact and influence behavior
+- Discuss implications for personal and professional situations
+- Provide insights into potential development areas` : ""}
+
+${testType === "Holland Code" ? `
+For each type (Realistic, Investigative, Artistic, Social, Enterprising, Conventional):
+- Analyze specific career interests and skills
+- Quote examples showing vocational preferences
+- Explain how the types combine to form career themes
+- Discuss specific career paths that match the profile
+- Provide insights into work environment preferences` : ""}
+
+${testType === "CPI" ? `
+For each relevant scale:
+- Analyze specific interpersonal behaviors
+- Quote examples showing scale manifestation
+- Explain how scales interact to form the overall profile
+- Discuss implications for social and professional situations
+- Provide insights into leadership and responsibility patterns` : ""}
+
+${testType === "Clifton Strengths" ? `
+For each identified strength:
+- Analyze specific examples of strength manifestation
+- Quote situations where the strength is evident
+- Explain how strengths combine and complement each other
+- Discuss how to leverage strengths effectively
+- Provide specific applications in different contexts` : ""}
+
+${testType === "Temperament Theory" ? `
+For the identified temperament:
+- Analyze specific emotional and behavioral patterns
+- Quote examples showing temperament characteristics
+- Explain how the temperament influences different life areas
+- Discuss interaction styles and preferences
+- Provide insights into stress response and adaptation` : ""}
+
+Return a detailed JSON object with:
 {
   "traits": {
-    // Relevant metrics for ${testType}
+    // Specific metrics for ${testType}
   },
   "traitAnalysis": {
-    // For each trait/dimension, provide detailed analysis
+    // Detailed analysis for each trait/dimension
   },
   "evidenceQuotes": [
-    // Key quotes from the response that informed the analysis
+    // Specific quotes from the response that support the analysis
   ],
-  "overallSummary": "High-level summary of personality profile",
-  "explanation": "Detailed explanation of the analysis process"
+  "overallSummary": "Comprehensive profile summary",
+  "explanation": "Detailed explanation of analysis process and conclusions"
 }`,
         },
         {

@@ -28,8 +28,6 @@ type PersonalityResults = {
   dominance?: number;
   influence?: number;
   steadiness?: number;
-  // 16PF results (all scores 0-1)
-  factors?: Record<string, number>;
   // Holland Code results (all scores 0-1)
   realistic?: number;
   investigative?: number;
@@ -53,37 +51,47 @@ type PersonalityAnalysis = {
   overallSummary: string;
 };
 
-function normalizeScore(score: number): number {
-  if (typeof score !== 'number') return 0;
-  if (score > 1) score = score / 100; // Convert percentage to decimal if needed
-  return Math.max(0, Math.min(1, score));
+function normalizeScore(score: number | string | undefined): number {
+  if (score === undefined) return 0;
+  if (typeof score === 'string') {
+    // Try to parse percentage strings like "75%" or "75"
+    const numValue = parseFloat(score.replace('%', ''));
+    if (isNaN(numValue)) return 0;
+    score = numValue;
+  }
+  // If score is already between 0 and 1, return it
+  if (score >= 0 && score <= 1) return score;
+  // Otherwise, assume it's a percentage and convert to decimal
+  return Math.max(0, Math.min(1, score / 100));
 }
 
 function normalizeTraits(traits: PersonalityResults, testType: TestType): PersonalityResults {
+  if (!traits) return {};
+
   switch (testType) {
     case "Big Five":
       return {
-        openness: normalizeScore(traits.openness || 0),
-        conscientiousness: normalizeScore(traits.conscientiousness || 0),
-        extraversion: normalizeScore(traits.extraversion || 0),
-        agreeableness: normalizeScore(traits.agreeableness || 0),
-        neuroticism: normalizeScore(traits.neuroticism || 0),
+        openness: normalizeScore(traits.openness),
+        conscientiousness: normalizeScore(traits.conscientiousness),
+        extraversion: normalizeScore(traits.extraversion),
+        agreeableness: normalizeScore(traits.agreeableness),
+        neuroticism: normalizeScore(traits.neuroticism),
       };
     case "DISC":
       return {
-        dominance: normalizeScore(traits.dominance || 0),
-        influence: normalizeScore(traits.influence || 0),
-        steadiness: normalizeScore(traits.steadiness || 0),
-        conscientiousness: normalizeScore(traits.conscientiousness || 0),
+        dominance: normalizeScore(traits.dominance),
+        influence: normalizeScore(traits.influence),
+        steadiness: normalizeScore(traits.steadiness),
+        conscientiousness: normalizeScore(traits.conscientiousness),
       };
     case "Holland Code":
       return {
-        realistic: normalizeScore(traits.realistic || 0),
-        investigative: normalizeScore(traits.investigative || 0),
-        artistic: normalizeScore(traits.artistic || 0),
-        social: normalizeScore(traits.social || 0),
-        enterprising: normalizeScore(traits.enterprising || 0),
-        conventional: normalizeScore(traits.conventional || 0),
+        realistic: normalizeScore(traits.realistic),
+        investigative: normalizeScore(traits.investigative),
+        artistic: normalizeScore(traits.artistic),
+        social: normalizeScore(traits.social),
+        enterprising: normalizeScore(traits.enterprising),
+        conventional: normalizeScore(traits.conventional),
       };
     case "16PF":
       if (traits.factors) {
@@ -105,8 +113,8 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
       return { scales: {} };
     case "Enneagram":
       return {
-        type: Math.max(1, Math.min(9, Math.round(traits.type || 1))),
-        wing: Math.max(1, Math.min(9, Math.round(traits.wing || 1))),
+        type: Math.max(1, Math.min(9, Math.round(Number(traits.type) || 1))),
+        wing: Math.max(1, Math.min(9, Math.round(Number(traits.wing) || 1))),
       };
     case "MBTI":
       return {
@@ -241,98 +249,114 @@ export async function analyzeResponse(
           role: "system",
           content: `You are an expert in ${testType} personality assessment with years of clinical experience. Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
-CRITICAL REQUIREMENTS:
-1. Each analysis must be unique and tailored to the specific response
-2. Scores and conclusions must be justified with specific examples from the text
-3. All numerical scores must be provided as percentages between 0 and 100
-4. Connect patterns in the response to theoretical frameworks
-5. Identify and quote specific behavioral indicators
+CRITICAL REQUIREMENTS FOR NUMERICAL SCORES:
+1. All numerical scores MUST be provided as integers between 0 and 100
+2. Never return decimals or percentages with % symbols
+3. Never return 0 unless there is absolutely no evidence for a trait
+4. Always provide a score between 20-80 if there is any evidence at all
+5. Format example: "openness": 65 (not 0.65 or "65%" or 0)
 
-Specific requirements for ${testType}:
+Specific scoring requirements for ${testType}:
 
 ${testType === "Big Five" ? `
-You must provide numerical scores (0-100) for each trait:
-- Openness: Score intellectual curiosity, artistic interests, and unconventional thinking
-- Conscientiousness: Score organization, responsibility, and goal-oriented behaviors
-- Extraversion: Score social behavior patterns and energy sources
-- Agreeableness: Score empathy, cooperation, and relationship approaches
-- Neuroticism: Score emotional regulation and stress response patterns` : ""}
-
-${testType === "MBTI" ? `
-Determine clear preference (no numerical scores) for each pair:
-- E/I: Analyze social energy patterns and recharge preferences
-- S/N: Evaluate information processing and decision-making approaches
-- T/F: Examine decision criteria and value systems
-- J/P: Assess planning and adaptability patterns` : ""}
-
-${testType === "Enneagram" ? `
-Determine specific type and wing (no percentages):
-- Core Type (1-9): Identify primary type based on core motivations
-- Wing: Identify adjacent type that influences the core type
-- Provide detailed analysis of growth and stress patterns` : ""}
-
-${testType === "DISC" ? `
-You must provide numerical scores (0-100) for each dimension:
-- Dominance: Score assertiveness and problem-solving approaches
-- Influence: Score social interaction and persuasion styles
-- Steadiness: Score consistency and cooperation patterns
-- Conscientiousness: Score accuracy and quality focus` : ""}
-
-${testType === "16PF" ? `
-You must provide numerical scores (0-100) for relevant factors such as:
-- Warmth
-- Reasoning
-- Emotional Stability
-- Dominance
-- Liveliness
-[Include other relevant factors based on response]` : ""}
+You must return these exact fields with scores 0-100:
+{
+  "openness": 75,        // Example score
+  "conscientiousness": 60,
+  "extraversion": 45,
+  "agreeableness": 80,
+  "neuroticism": 30
+}` : ""}
 
 ${testType === "Holland Code" ? `
-You must provide numerical scores (0-100) for each type:
-- Realistic: Score practical and hands-on tendencies
-- Investigative: Score analytical and research interests
-- Artistic: Score creative expression and innovation
-- Social: Score helping and teaching inclinations
-- Enterprising: Score leadership and persuasion traits
-- Conventional: Score organization and detail orientation` : ""}
+You must return these exact fields with scores 0-100:
+{
+  "realistic": 65,      // Example score
+  "investigative": 70,
+  "artistic": 55,
+  "social": 45,
+  "enterprising": 80,
+  "conventional": 35
+}` : ""}
+
+${testType === "DISC" ? `
+You must return these exact fields with scores 0-100:
+{
+  "dominance": 75,     // Example score
+  "influence": 60,
+  "steadiness": 45,
+  "conscientiousness": 80
+}` : ""}
 
 ${testType === "CPI" ? `
-You must provide numerical scores (0-100) for relevant scales such as:
-- Dominance
-- Capacity for Status
-- Sociability
-- Social Presence
-- Self-acceptance
-[Include other relevant scales based on response]` : ""}
+Return relevant scales with scores 0-100:
+{
+  "scales": {
+    "dominance": 75,    // Example score
+    "sociability": 60,
+    "self_acceptance": 45,
+    // Add other relevant scales
+  }
+}` : ""}
+
+${testType === "16PF" ? `
+Return relevant factors with scores 0-100:
+{
+  "factors": {
+    "warmth": 75,       // Example score
+    "reasoning": 60,
+    "emotional_stability": 45,
+    // Add other relevant factors
+  }
+}` : ""}
+
+${testType === "MBTI" ? `
+Return exact letter preferences (no scores):
+{
+  "mindEnergy": "E",          // Must be "E" or "I"
+  "informationProcessing": "N", // Must be "S" or "N"
+  "decisionMaking": "T",      // Must be "T" or "F"
+  "lifestyle": "J"           // Must be "J" or "P"
+}` : ""}
+
+${testType === "Enneagram" ? `
+Return type and wing as numbers:
+{
+  "type": 3,    // Must be 1-9
+  "wing": 4     // Must be 1-9, adjacent to type
+}` : ""}
 
 ${testType === "Clifton Strengths" ? `
-Identify top 5 strengths (no numerical scores) such as:
-- Achiever
-- Activator
-- Adaptability
-- Analytical
-- Arranger
-[List should be based on clear evidence from response]` : ""}
+Return exactly 5 strengths as strings:
+{
+  "strengths": [
+    "Achiever",
+    "Strategic",
+    "Learner",
+    "Individualization",
+    "Analytical"
+  ]
+}` : ""}
 
 ${testType === "Temperament Theory" ? `
-Identify primary temperament (no numerical scores):
-- Must choose one: Sanguine, Choleric, Melancholic, or Phlegmatic
-- Provide detailed explanation of choice
-- Identify secondary influences if present` : ""}
+Return single temperament type:
+{
+  "temperament": "Sanguine"  // Must be one of: "Sanguine", "Choleric", "Melancholic", "Phlegmatic"
+}` : ""}
 
-Return a detailed JSON object with:
+Return a JSON object with:
 {
   "traits": {
-    // Numerical scores (0-100) or categorical values as specified above
+    // Scores as specified above for this test type
   },
   "traitAnalysis": {
-    // Detailed analysis for each trait, citing specific examples
+    // Detailed analysis for each trait
   },
   "evidenceQuotes": [
-    // Direct quotes from the response that support your analysis
+    // Supporting quotes from the response
   ],
-  "overallSummary": "Comprehensive profile summary",
-  "explanation": "Detailed explanation of analysis methodology and conclusions"
+  "overallSummary": "Brief overall summary",
+  "explanation": "Detailed explanation of analysis process"
 }`,
         },
         {

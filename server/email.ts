@@ -9,7 +9,7 @@ mailService.setApiKey(process.env.SENDGRID_API_KEY);
 
 export async function sendPasswordResetEmail(to: string, resetToken: string): Promise<boolean> {
   try {
-    const resetLink = `${process.env.REPL_SLUG}.replit.dev/reset-password?token=${resetToken}`;
+    const resetLink = `https://${process.env.REPL_SLUG}.replit.dev/reset-password?token=${resetToken}`;
 
     await mailService.send({
       to,

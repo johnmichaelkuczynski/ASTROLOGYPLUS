@@ -8,6 +8,8 @@ import { useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { Loader2, Home, RefreshCcw } from "lucide-react";
 import { TestType } from "@shared/schema";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
 
 type TestLength = "mini" | "short" | "medium" | "long";
 const questionCounts: Record<TestLength, number> = {
@@ -36,6 +38,8 @@ export default function TestInterface() {
   const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: {traitAnalysis: any; evidenceQuotes: any; overallSummary: any; explanation: any}; }>>([]);
   const [currentResponse, setCurrentResponse] = useState("");
   const [isCompleted, setIsCompleted] = useState(false);
+  const [showError, setShowError] = useState(false);
+  const { toast } = useToast();
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery({
     queryKey: ["/api/test/question", testType, JSON.stringify(responses)],
@@ -48,20 +52,84 @@ export default function TestInterface() {
         response,
         testType,
       });
+      if (!res.ok) {
+        throw new Error("Failed to analyze response");
+      }
       return res.json();
     },
+    onError: (error: Error) => {
+      setShowError(true);
+      toast({
+        title: "Analysis Failed",
+        description: "There was a problem analyzing your response. You can try again.",
+        variant: "destructive",
+      });
+    }
   });
 
   const submitMutation = useMutation({
     mutationFn: async (results: any) => {
       const res = await apiRequest("POST", "/api/test/submit", results);
+      if (!res.ok) {
+        throw new Error("Failed to submit test results");
+      }
       return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/test/results"] });
       setLocation("/");
     },
+    onError: (error: Error) => {
+      toast({
+        title: "Submission Failed",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
   });
+
+  const handleSubmitResponse = async () => {
+    if (!question?.question || !currentResponse.trim() || analyzeMutation.isPending || submitMutation.isPending) return;
+
+    try {
+      const analysis = await analyzeMutation.mutateAsync(currentResponse);
+      const newResponses = [
+        ...responses,
+        {
+          question: question.question,
+          response: currentResponse,
+          aiAnalysis: {
+            traitAnalysis: analysis.traitAnalysis,
+            evidenceQuotes: analysis.evidenceQuotes,
+            overallSummary: analysis.overallSummary,
+            explanation: analysis.explanation,
+          },
+        },
+      ];
+      setResponses(newResponses);
+      setCurrentResponse("");
+      setShowError(false);
+
+      if (newResponses.length >= questionCounts[testLength]) {
+        await submitMutation.mutateAsync({
+          testType,
+          length: testLength,
+          responses: newResponses,
+          results: analysis.traits,
+        });
+        setIsCompleted(true);
+      }
+    } catch (error) {
+      // Error handling is managed by mutation callbacks
+    }
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSubmitResponse();
+    }
+  };
 
   if (!testType) {
     return (
@@ -128,46 +196,6 @@ export default function TestInterface() {
     );
   }
 
-  const progress = (responses.length / questionCounts[testLength]) * 100;
-
-  const handleSubmitResponse = async () => {
-    if (!question?.question || !currentResponse.trim() || analyzeMutation.isPending || submitMutation.isPending) return;
-
-    const analysis = await analyzeMutation.mutateAsync(currentResponse);
-    const newResponses = [
-      ...responses,
-      {
-        question: question.question,
-        response: currentResponse,
-        aiAnalysis: {
-          traitAnalysis: analysis.traitAnalysis,
-          evidenceQuotes: analysis.evidenceQuotes,
-          overallSummary: analysis.overallSummary,
-          explanation: analysis.explanation,
-        },
-      },
-    ];
-    setResponses(newResponses);
-    setCurrentResponse("");
-
-    if (newResponses.length >= questionCounts[testLength]) {
-      await submitMutation.mutateAsync({
-        testType,
-        length: testLength,
-        responses: newResponses,
-        results: analysis.traits,
-      });
-      setIsCompleted(true);
-    }
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSubmitResponse();
-    }
-  };
-
   if (isCompleted) {
     return (
       <Card>
@@ -206,58 +234,80 @@ export default function TestInterface() {
     );
   }
 
+  const progress = testLength ? (responses.length / questionCounts[testLength]) * 100 : 0;
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{testType} Assessment</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        <Progress value={progress} />
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{testType} Assessment</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <Progress value={progress} />
 
-        {isLoadingQuestion ? (
-          <div className="flex justify-center p-8">
-            <Loader2 className="h-8 w-8 animate-spin" />
-          </div>
-        ) : (
-          <>
-            <div className="space-y-4">
-              <p className="text-lg font-medium">{question?.question}</p>
-              {question?.followUp && (
-                <p className="text-muted-foreground">{question.followUp}</p>
-              )}
+          {isLoadingQuestion ? (
+            <div className="flex justify-center p-8">
+              <Loader2 className="h-8 w-8 animate-spin" />
             </div>
+          ) : (
+            <>
+              <div className="space-y-4">
+                <p className="text-lg font-medium">{question?.question}</p>
+                {question?.followUp && (
+                  <p className="text-muted-foreground">{question.followUp}</p>
+                )}
+              </div>
 
-            <Textarea
-              value={currentResponse}
-              onChange={(e) => setCurrentResponse(e.target.value)}
-              onKeyDown={handleKeyDown}
-              placeholder="Type your response here... (Press Enter to submit)"
-              className="min-h-[150px]"
-            />
+              <Textarea
+                value={currentResponse}
+                onChange={(e) => setCurrentResponse(e.target.value)}
+                onKeyDown={handleKeyDown}
+                placeholder="Type your response here... (Press Enter to submit)"
+                className="min-h-[150px]"
+              />
 
-            <div className="flex justify-between">
-              <Button
-                variant="outline"
-                onClick={() => setTestLength(null)}
-              >
-                Change Length
-              </Button>
-              <Button
-                onClick={handleSubmitResponse}
-                disabled={
-                  !currentResponse.trim() ||
-                  analyzeMutation.isPending ||
-                  submitMutation.isPending
-                }
-              >
-                {analyzeMutation.isPending || submitMutation.isPending
-                  ? "Processing..."
-                  : "Next Question"}
-              </Button>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
+              <div className="flex justify-between">
+                <Button
+                  variant="outline"
+                  onClick={() => setTestLength(null)}
+                >
+                  Change Length
+                </Button>
+                <Button
+                  onClick={handleSubmitResponse}
+                  disabled={
+                    !currentResponse.trim() ||
+                    analyzeMutation.isPending ||
+                    submitMutation.isPending
+                  }
+                >
+                  {analyzeMutation.isPending || submitMutation.isPending
+                    ? "Processing..."
+                    : "Next Question"}
+                </Button>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+      <AlertDialog open={showError} onOpenChange={setShowError}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Analysis Failed</AlertDialogTitle>
+            <AlertDialogDescription>
+              There was a problem analyzing your response. Would you like to try again?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setCurrentResponse("")}>
+              Clear Response
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={handleSubmitResponse}>
+              Try Again
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

@@ -108,9 +108,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/test/analyze", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
-    const { response, testType } = req.body;
-    const analysis = await analyzeResponse(response, testType);
-    res.json(analysis);
+    try {
+      const { response, testType } = req.body;
+      const analysis = await analyzeResponse(response, testType);
+      res.json(analysis);
+    } catch (error) {
+      console.error("Analysis error:", error);
+      res.status(500).json({ 
+        error: "Failed to analyze response",
+        message: error instanceof Error ? error.message : "Unknown error"
+      });
+    }
   });
 
   app.post("/api/test/submit", async (req, res) => {

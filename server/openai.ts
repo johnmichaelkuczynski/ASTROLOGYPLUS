@@ -2,7 +2,11 @@ import OpenAI from "openai";
 import { TestType } from "@shared/schema";
 
 // the newest OpenAI model is "gpt-4o" which was released May 13, 2024. do not change this unless explicitly requested by the user
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const openai = new OpenAI({ 
+  apiKey: process.env.OPENAI_API_KEY,
+  timeout: 30000, // 30 second timeout
+  maxRetries: 2   // Allow 2 retries
+});
 
 type PersonalityQuestion = {
   question: string;
@@ -94,14 +98,14 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
         conventional: normalizeScore(traits.conventional),
       };
     case "16PF":
-      if (traits.factors) {
-        const normalizedFactors: Record<string, number> = {};
-        Object.entries(traits.factors).forEach(([key, value]) => {
-          normalizedFactors[key] = normalizeScore(value);
+      if (traits.scales) {
+        const normalizedScales: Record<string, number> = {};
+        Object.entries(traits.scales).forEach(([key, value]) => {
+          normalizedScales[key] = normalizeScore(value);
         });
-        return { factors: normalizedFactors };
+        return { scales: normalizedScales };
       }
-      return { factors: {} };
+      return { scales: {} };
     case "CPI":
       if (traits.scales) {
         const normalizedScales: Record<string, number> = {};
@@ -242,12 +246,13 @@ export async function analyzeResponse(
   testType: TestType,
 ): Promise<PersonalityAnalysis> {
   try {
-    const result = await openai.chat.completions.create({
-      model: "gpt-4o",
-      messages: [
-        {
-          role: "system",
-          content: `You are an expert in ${testType} personality assessment with years of clinical experience. Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
+    const result = await Promise.race([
+      openai.chat.completions.create({
+        model: "gpt-4o",
+        messages: [
+          {
+            role: "system",
+            content: `You are an expert in ${testType} personality assessment with years of clinical experience. Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
 CRITICAL REQUIREMENTS FOR NUMERICAL SCORES:
 1. All numerical scores MUST be provided as integers between 0 and 100
@@ -358,14 +363,18 @@ Return a JSON object with:
   "overallSummary": "Brief overall summary",
   "explanation": "Detailed explanation of analysis process"
 }`,
-        },
-        {
-          role: "user",
-          content: response,
-        },
-      ],
-      response_format: { type: "json_object" },
-    });
+          },
+          {
+            role: "user",
+            content: response,
+          },
+        ],
+        response_format: { type: "json_object" },
+      }),
+      new Promise((_, reject) => 
+        setTimeout(() => reject(new Error("Analysis timed out after 30 seconds")), 30000)
+      )
+    ]);
 
     const content = result.choices[0].message.content || "{}";
     const analysis = JSON.parse(content) as PersonalityAnalysis;
@@ -373,12 +382,6 @@ Return a JSON object with:
     return analysis;
   } catch (error) {
     console.error("Error analyzing response:", error);
-    return {
-      traits: {},
-      traitAnalysis: {},
-      evidenceQuotes: [],
-      overallSummary: "Unable to analyze response.",
-      explanation: "An error occurred during analysis.",
-    };
+    throw error; // Re-throw to be handled by the client
   }
 }

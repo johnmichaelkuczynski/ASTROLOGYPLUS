@@ -1,0 +1,81 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { format } from "date-fns";
+import { Calendar as CalendarIcon } from "lucide-react";
+import { useAuth } from "@/hooks/use-auth";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+
+export default function BirthdayInput() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [date, setDate] = useState<Date | undefined>(
+    user?.birthday ? new Date(user.birthday) : undefined
+  );
+
+  const updateBirthdayMutation = useMutation({
+    mutationFn: async (birthday: string) => {
+      const res = await apiRequest("POST", "/api/user/birthday", { birthday });
+      return res.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Birthday Updated",
+        description: "Your astrological profile will be updated accordingly.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Failed to update birthday",
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  return (
+    <div className="flex flex-col space-y-4">
+      <h3 className="text-lg font-medium">Birthday Information</h3>
+      <p className="text-sm text-muted-foreground">
+        Enter your birth date to receive personalized astrological insights
+      </p>
+      <div className="flex gap-2">
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-[240px] justify-start text-left font-normal",
+                !date && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {date ? format(date, "PPP") : <span>Pick a date</span>}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={date}
+              onSelect={(newDate) => {
+                setDate(newDate);
+                if (newDate) {
+                  updateBirthdayMutation.mutate(newDate.toISOString());
+                }
+              }}
+              initialFocus
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+    </div>
+  );
+}

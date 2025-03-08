@@ -15,13 +15,13 @@ import { Loader2, Mail } from "lucide-react";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import BirthdayInput from "@/components/birthday-input";
 
 function formatTestResult(result: TestResult) {
   const { results } = result;
   const entries: [string, string | number][] = [];
 
   if ("openness" in results) {
-    // Big Five
     entries.push(
       ["Openness", Math.round(results.openness! * 100)],
       ["Conscientiousness", Math.round(results.conscientiousness! * 100)],
@@ -30,7 +30,6 @@ function formatTestResult(result: TestResult) {
       ["Neuroticism", Math.round(results.neuroticism! * 100)]
     );
   } else if ("dominance" in results) {
-    // DISC
     entries.push(
       ["Dominance", Math.round(results.dominance! * 100)],
       ["Influence", Math.round(results.influence! * 100)],
@@ -38,7 +37,6 @@ function formatTestResult(result: TestResult) {
       ["Conscientiousness", Math.round(results.conscientiousness! * 100)]
     );
   } else if ("realistic" in results) {
-    // Holland Code
     entries.push(
       ["Realistic", Math.round(results.realistic! * 100)],
       ["Investigative", Math.round(results.investigative! * 100)],
@@ -47,24 +45,39 @@ function formatTestResult(result: TestResult) {
       ["Enterprising", Math.round(results.enterprising! * 100)],
       ["Conventional", Math.round(results.conventional! * 100)]
     );
+  } else if ("zodiacSign" in results) {
+    entries.push(
+      ["Zodiac Sign", results.zodiacSign!],
+      ["Sun Sign", results.sunSign!],
+      ["Moon Sign", results.moonSign!],
+      ["Ascendant", results.ascendant!]
+    );
+
+    if (results.compatibility) {
+      Object.entries(results.compatibility).forEach(([sign, score]) => {
+        entries.push([`Compatibility with ${sign}`, `${Math.round(score * 100)}%`]);
+      });
+    }
+
+    if (results.elementalBalance) {
+      Object.entries(results.elementalBalance).forEach(([element, score]) => {
+        entries.push([`${element} Energy`, `${Math.round(score * 100)}%`]);
+      });
+    }
   } else if ("factors" in results) {
-    // 16PF
     Object.entries(results.factors || {}).forEach(([factor, score]) => {
       entries.push([factor, Math.round(score * 100)]);
     });
   } else if ("scales" in results) {
-    // CPI
     Object.entries(results.scales || {}).forEach(([scale, score]) => {
       entries.push([scale, Math.round(score * 100)]);
     });
   } else if ("type" in results) {
-    // Enneagram
     entries.push(
       ["Type", results.type!],
       ["Wing", results.wing!]
     );
   } else if ("mindEnergy" in results) {
-    // MBTI
     entries.push(
       ["Mind Energy", results.mindEnergy!],
       ["Information Processing", results.informationProcessing!],
@@ -72,12 +85,10 @@ function formatTestResult(result: TestResult) {
       ["Lifestyle", results.lifestyle!]
     );
   } else if ("strengths" in results) {
-    // Clifton Strengths
     (results.strengths || []).forEach((strength, i) => {
       entries.push([`Strength ${i + 1}`, strength]);
     });
   } else if ("temperament" in results) {
-    // Temperament Theory
     entries.push(["Temperament", results.temperament!]);
   }
 
@@ -135,16 +146,20 @@ export default function HomePage() {
               <CardTitle>Welcome, {user?.username}!</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="mb-4">
-                Ready to discover more about your personality? Take our
-                AI-powered assessment to gain valuable insights.
-              </p>
-              <Button onClick={() => setLocation("/test")}>
-                Start New Test
-              </Button>
+              <div className="space-y-6">
+                <p className="mb-4">
+                  Ready to discover more about your personality? Take our
+                  AI-powered assessment to gain valuable insights.
+                </p>
+                <Button onClick={() => setLocation("/test")}>
+                  Start New Test
+                </Button>
+                <div className="pt-4 border-t">
+                  <BirthdayInput />
+                </div>
+              </div>
             </CardContent>
           </Card>
-
           <Card>
             <CardHeader>
               <CardTitle>Previous Results</CardTitle>
@@ -170,7 +185,6 @@ export default function HomePage() {
                         </AccordionTrigger>
                         <AccordionContent className="px-4 pb-4">
                           <div className="space-y-6">
-                            {/* Email Results Button */}
                             <div className="flex justify-end">
                               <Button
                                 variant="outline"
@@ -186,8 +200,6 @@ export default function HomePage() {
                                 Email Results
                               </Button>
                             </div>
-
-                            {/* Overall Summary */}
                             <div>
                               <h3 className="font-medium mb-2">Summary</h3>
                               <p className="text-sm text-muted-foreground">
@@ -195,8 +207,6 @@ export default function HomePage() {
                                   "No summary available"}
                               </p>
                             </div>
-
-                            {/* Traits and Scores */}
                             <div>
                               <h3 className="font-medium mb-2">Traits</h3>
                               <div className="grid grid-cols-2 gap-4">
@@ -215,8 +225,6 @@ export default function HomePage() {
                                 ))}
                               </div>
                             </div>
-
-                            {/* Supporting Evidence */}
                             <div>
                               <h3 className="font-medium mb-2">Supporting Evidence</h3>
                               <ul className="text-sm space-y-2">
@@ -227,8 +235,6 @@ export default function HomePage() {
                                 ))}
                               </ul>
                             </div>
-
-                            {/* Detailed Analysis */}
                             <div>
                               <h3 className="font-medium mb-2">Analysis Process</h3>
                               <p className="text-sm text-muted-foreground">
@@ -248,7 +254,6 @@ export default function HomePage() {
             </CardContent>
           </Card>
         </div>
-
         <div className="mt-8">
           <EmailPreferences />
         </div>

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, jsonb } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, jsonb, date } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -6,10 +6,17 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
+  birthday: text("birthday"),
   emailPreferences: jsonb("email_preferences").$type<{
     immediate: boolean;
     daily: boolean;
     weekly: boolean;
+  }>(),
+  astrologicalInfo: jsonb("astrological_info").$type<{
+    zodiacSign: string;
+    sunSign: string;
+    moonSign: string;
+    ascendant: string;
   }>(),
 });
 
@@ -22,7 +29,8 @@ export type TestType =
   | "Holland Code"
   | "CPI"
   | "Clifton Strengths"
-  | "Temperament Theory";
+  | "Temperament Theory"
+  | "Astrological";
 
 export const testResults = pgTable("test_results", {
   id: serial("id").primaryKey(),
@@ -58,7 +66,6 @@ export const testResults = pgTable("test_results", {
     dominance?: number;
     influence?: number;
     steadiness?: number;
-    conscientiousness?: number;
     // 16PF results
     factors?: Record<string, number>;
     // Holland Code results
@@ -74,13 +81,26 @@ export const testResults = pgTable("test_results", {
     strengths?: string[];
     // Temperament Theory results
     temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
+    // Astrological results
+    zodiacSign?: string;
+    sunSign?: string;
+    moonSign?: string;
+    ascendant?: string;
+    compatibility?: Record<string, number>;
+    elementalBalance?: Record<string, number>;
   }>(),
   completedAt: text("completed_at").notNull(),
 });
 
-export const insertUserSchema = createInsertSchema(users).pick({
-  username: true,
-  password: true,
+// Update the insert schemas
+export const insertUserSchema = createInsertSchema(users).extend({
+  birthday: z.string().optional(),
+  astrologicalInfo: z.object({
+    zodiacSign: z.string().optional(),
+    sunSign: z.string().optional(),
+    moonSign: z.string().optional(),
+    ascendant: z.string().optional(),
+  }).optional(),
 });
 
 export const insertTestResultSchema = createInsertSchema(testResults);

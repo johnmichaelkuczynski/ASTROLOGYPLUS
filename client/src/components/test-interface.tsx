@@ -12,12 +12,11 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast";
 import { PlanetaryChart } from "./planetary-chart";
 
-type TestLength = "mini" | "short" | "medium" | "long";
+// Simplified test lengths - all tests are 3 questions except mini
+type TestLength = "mini" | "full";
 const questionCounts: Record<TestLength, number> = {
   mini: 1,
-  short: 3,
-  medium: 3,
-  long: 3,
+  full: 3
 };
 
 interface Question {
@@ -65,9 +64,15 @@ export default function TestInterface() {
   const [showError, setShowError] = useState(false);
   const { toast } = useToast();
 
+  // Only enable question fetching if we haven't reached the question limit
+  const shouldFetchQuestion = testLength !== null && 
+    testType !== null && 
+    !isCompleted && 
+    responses.length < questionCounts[testLength];
+
   const { data: question, isLoading: isLoadingQuestion } = useQuery<Question>({
     queryKey: ["/api/test/question", testType, JSON.stringify(responses)],
-    enabled: testLength !== null && testType !== null && !isCompleted,
+    enabled: shouldFetchQuestion,
   });
 
   const analyzeMutation = useMutation({
@@ -113,7 +118,11 @@ export default function TestInterface() {
   });
 
   const handleSubmitResponse = async () => {
-    if (!question?.question || !currentResponse.trim() || analyzeMutation.isPending || submitMutation.isPending) return;
+    if (!testLength || !question?.question || !currentResponse.trim() || 
+        analyzeMutation.isPending || submitMutation.isPending || 
+        responses.length >= questionCounts[testLength]) return;
+
+    const isLastQuestion = responses.length === questionCounts[testLength] - 1;
 
     try {
       const analysis = await analyzeMutation.mutateAsync(currentResponse);
@@ -137,8 +146,8 @@ export default function TestInterface() {
       setCurrentResponse("");
       setShowError(false);
 
-      // Check if this was the last question
-      if (testLength && newResponses.length >= questionCounts[testLength]) {
+      // If this was the last question, process final analysis
+      if (isLastQuestion) {
         // Get final comprehensive analysis
         const finalAnalysis = await analyzeMutation.mutateAsync(
           newResponses.map(r => r.response).join("\n\n")
@@ -161,7 +170,7 @@ export default function TestInterface() {
         // Show interim results toast
         toast({
           title: "Response Analyzed",
-          description: `Question ${newResponses.length} of ${questionCounts[testLength!]} completed`,
+          description: `Question ${newResponses.length} of ${questionCounts[testLength]} completed`,
         });
       }
     } catch (error) {
@@ -360,22 +369,10 @@ export default function TestInterface() {
             Mini Test (1 question)
           </Button>
           <Button
-            onClick={() => setTestLength("short")}
+            onClick={() => setTestLength("full")}
             className="w-full"
           >
-            Short (3 questions)
-          </Button>
-          <Button
-            onClick={() => setTestLength("medium")}
-            className="w-full"
-          >
-            Medium (3 questions)
-          </Button>
-          <Button
-            onClick={() => setTestLength("long")}
-            className="w-full"
-          >
-            Long (3 questions)
+            Full Test (3 questions)
           </Button>
           <Button
             variant="outline"
@@ -518,12 +515,15 @@ export default function TestInterface() {
                   disabled={
                     !currentResponse.trim() ||
                     analyzeMutation.isPending ||
-                    submitMutation.isPending
+                    submitMutation.isPending ||
+                    responses.length >= questionCounts[testLength!]
                   }
                 >
                   {analyzeMutation.isPending || submitMutation.isPending
                     ? "Processing..."
-                    : "Next Question"}
+                    : responses.length === questionCounts[testLength!] - 1
+                      ? "Complete Test"
+                      : "Next Question"}
                 </Button>
               </div>
             </>

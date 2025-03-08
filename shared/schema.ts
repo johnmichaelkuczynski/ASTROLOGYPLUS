@@ -30,7 +30,9 @@ export type TestType =
   | "CPI"
   | "Clifton Strengths"
   | "Temperament Theory"
-  | "Astrological";
+  | "Astrological"
+  | "Comprehensive"
+  | "True Flame";
 
 export const testResults = pgTable("test_results", {
   id: serial("id").primaryKey(),
@@ -88,6 +90,31 @@ export const testResults = pgTable("test_results", {
     ascendant?: string;
     compatibility?: Record<string, number>;
     elementalBalance?: Record<string, number>;
+    // New Comprehensive Assessment Results
+    attachmentStyle?: "Secure" | "Anxious" | "Avoidant" | "Disorganized";
+    emotionalNeeds?: {
+      primary: string;
+      secondary: string;
+      description: string;
+    };
+    communicationStyle?: {
+      primary: string;
+      strengths: string[];
+      challenges: string[];
+    };
+    // True Flame Compatibility Results
+    trueFlamePotential?: {
+      idealTraits: string[];
+      complementaryQualities: string[];
+      growthAreas: string[];
+      compatibilityReasoning: string;
+      matchDescription: string;
+    };
+    relationshipDynamics?: {
+      strengths: string[];
+      challenges: string[];
+      growthOpportunities: string[];
+    };
   }>(),
   completedAt: text("completed_at").notNull(),
 });

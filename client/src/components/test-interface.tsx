@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { useLocation } from "wouter";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { Loader2, Home, RefreshCcw } from "lucide-react";
+import { Loader2, Home, RefreshCcw, Heart, Sparkles } from "lucide-react";
 import { TestType } from "@shared/schema";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +21,8 @@ const questionCounts: Record<TestLength, number> = {
 };
 
 const testTypes: TestType[] = [
+  "True Flame",
+  "Comprehensive",
   "Big Five",
   "MBTI",
   "Enneagram",
@@ -105,7 +107,7 @@ export default function TestInterface() {
             evidenceQuotes: analysis.evidenceQuotes,
             overallSummary: analysis.overallSummary,
             explanation: analysis.explanation,
-            analysisProcess: analysis.analysisProcess, // Added analysisProcess
+            analysisProcess: analysis.analysisProcess, 
           },
         },
       ];
@@ -123,7 +125,7 @@ export default function TestInterface() {
         setIsCompleted(true);
       }
     } catch (error) {
-      // Error handling is managed by mutation callbacks
+      
     }
   };
 
@@ -134,9 +136,8 @@ export default function TestInterface() {
     }
   };
 
-  // Helper function to format percentage values
   const formatPercentage = (value: number) => {
-    return Math.min(100, Math.max(0, value / 100)); // Normalize to 0-1 range
+    return Math.min(100, Math.max(0, value / 100)); 
   };
 
   const renderAstrologicalResults = (results: any) => {
@@ -204,6 +205,112 @@ export default function TestInterface() {
     );
   };
 
+  const renderTrueFlameResults = (results: any) => {
+    if (!results?.trueFlamePotential) return null;
+
+    const { trueFlamePotential, relationshipDynamics } = results;
+
+    return (
+      <div className="space-y-6">
+        <div className="space-y-4">
+          <h3 className="text-xl font-semibold flex items-center gap-2">
+            <Heart className="text-primary" />
+            Your True Flame Profile
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Ideal Traits</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="list-disc pl-4 space-y-2">
+                  {trueFlamePotential.idealTraits.map((trait: string, i: number) => (
+                    <li key={i}>{trait}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Complementary Qualities</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="list-disc pl-4 space-y-2">
+                  {trueFlamePotential.complementaryQualities.map((quality: string, i: number) => (
+                    <li key={i}>{quality}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <h3 className="text-xl font-semibold flex items-center gap-2">
+            <Sparkles className="text-primary" />
+            Growth & Compatibility
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Growth Areas</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <ul className="list-disc pl-4 space-y-2">
+                  {trueFlamePotential.growthAreas.map((area: string, i: number) => (
+                    <li key={i}>{area}</li>
+                  ))}
+                </ul>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg">Relationship Dynamics</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-medium mb-2">Strengths</h4>
+                    <ul className="list-disc pl-4 space-y-1">
+                      {relationshipDynamics?.strengths.map((strength: string, i: number) => (
+                        <li key={i}>{strength}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Growth Opportunities</h4>
+                    <ul className="list-disc pl-4 space-y-1">
+                      {relationshipDynamics?.growthOpportunities.map((opportunity: string, i: number) => (
+                        <li key={i}>{opportunity}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Compatibility Reasoning</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">{trueFlamePotential.compatibilityReasoning}</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Match Description</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground">{trueFlamePotential.matchDescription}</p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  };
 
   if (!testType) {
     return (
@@ -212,15 +319,44 @@ export default function TestInterface() {
           <CardTitle>Choose Test Type</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {testTypes.map((type) => (
+          <div className="grid gap-4 md:grid-cols-2">
+            
             <Button
-              key={type}
-              onClick={() => setTestType(type)}
-              className="w-full"
+              key="True Flame"
+              onClick={() => setTestType("True Flame")}
+              className="w-full h-auto py-4 flex flex-col items-center gap-2"
+              variant="default"
             >
-              {type}
+              <Heart className="w-6 h-6" />
+              <div>True Flame</div>
+              <div className="text-xs text-muted-foreground">
+                Discover your ideal partner match
+              </div>
             </Button>
-          ))}
+            <Button
+              key="Comprehensive"
+              onClick={() => setTestType("Comprehensive")}
+              className="w-full h-auto py-4 flex flex-col items-center gap-2"
+              variant="default"
+            >
+              <Sparkles className="w-6 h-6" />
+              <div>Comprehensive</div>
+              <div className="text-xs text-muted-foreground">
+                Full personality analysis
+              </div>
+            </Button>
+
+            {testTypes.filter(type => !["True Flame", "Comprehensive"].includes(type)).map((type) => (
+              <Button
+                key={type}
+                onClick={() => setTestType(type)}
+                className="w-full"
+                variant="outline"
+              >
+                {type}
+              </Button>
+            ))}
+          </div>
         </CardContent>
       </Card>
     );
@@ -340,13 +476,17 @@ export default function TestInterface() {
                 className="min-h-[150px]"
               />
 
-              {responses.length > 0 && testType === "Astrological" &&
-                responses[responses.length - 1].aiAnalysis?.traits && (
-                  <div className="mt-6">
-                    <h3 className="text-lg font-medium mb-4">Latest Astrological Insights</h3>
-                    {renderAstrologicalResults(responses[responses.length - 1].aiAnalysis.traits)}
-                  </div>
-                )}
+              {responses.length > 0 && (
+                <div className="mt-6">
+                  <h3 className="text-lg font-medium mb-4">Latest Insights</h3>
+                  {testType === "True Flame" && responses[responses.length - 1].aiAnalysis?.traits && (
+                    renderTrueFlameResults(responses[responses.length - 1].aiAnalysis.traits)
+                  )}
+                  {testType === "Astrological" && responses[responses.length - 1].aiAnalysis?.traits && (
+                    renderAstrologicalResults(responses[responses.length - 1].aiAnalysis.traits)
+                  )}
+                </div>
+              )}
 
               <div className="flex justify-between">
                 <Button

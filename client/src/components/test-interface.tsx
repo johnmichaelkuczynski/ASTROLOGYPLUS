@@ -224,9 +224,10 @@ export default function TestInterface() {
               </CardHeader>
               <CardContent>
                 <ul className="list-disc pl-4 space-y-2">
-                  {trueFlamePotential.idealTraits.map((trait: string, i: number) => (
-                    <li key={i}>{trait}</li>
-                  ))}
+                  {Array.isArray(trueFlamePotential.idealTraits) && 
+                    trueFlamePotential.idealTraits.map((trait: string, i: number) => (
+                      <li key={i}>{trait}</li>
+                    ))}
                 </ul>
               </CardContent>
             </Card>
@@ -236,9 +237,10 @@ export default function TestInterface() {
               </CardHeader>
               <CardContent>
                 <ul className="list-disc pl-4 space-y-2">
-                  {trueFlamePotential.complementaryQualities.map((quality: string, i: number) => (
-                    <li key={i}>{quality}</li>
-                  ))}
+                  {Array.isArray(trueFlamePotential.complementaryQualities) &&
+                    trueFlamePotential.complementaryQualities.map((quality: string, i: number) => (
+                      <li key={i}>{quality}</li>
+                    ))}
                 </ul>
               </CardContent>
             </Card>
@@ -257,9 +259,10 @@ export default function TestInterface() {
               </CardHeader>
               <CardContent>
                 <ul className="list-disc pl-4 space-y-2">
-                  {trueFlamePotential.growthAreas.map((area: string, i: number) => (
-                    <li key={i}>{area}</li>
-                  ))}
+                  {Array.isArray(trueFlamePotential.growthAreas) &&
+                    trueFlamePotential.growthAreas.map((area: string, i: number) => (
+                      <li key={i}>{area}</li>
+                    ))}
                 </ul>
               </CardContent>
             </Card>
@@ -272,17 +275,19 @@ export default function TestInterface() {
                   <div>
                     <h4 className="font-medium mb-2">Strengths</h4>
                     <ul className="list-disc pl-4 space-y-1">
-                      {relationshipDynamics?.strengths.map((strength: string, i: number) => (
-                        <li key={i}>{strength}</li>
-                      ))}
+                      {Array.isArray(relationshipDynamics?.strengths) &&
+                        relationshipDynamics.strengths.map((strength: string, i: number) => (
+                          <li key={i}>{strength}</li>
+                        ))}
                     </ul>
                   </div>
                   <div>
                     <h4 className="font-medium mb-2">Growth Opportunities</h4>
                     <ul className="list-disc pl-4 space-y-1">
-                      {relationshipDynamics?.growthOpportunities.map((opportunity: string, i: number) => (
-                        <li key={i}>{opportunity}</li>
-                      ))}
+                      {Array.isArray(relationshipDynamics?.growthOpportunities) &&
+                        relationshipDynamics.growthOpportunities.map((opportunity: string, i: number) => (
+                          <li key={i}>{opportunity}</li>
+                        ))}
                     </ul>
                   </div>
                 </div>

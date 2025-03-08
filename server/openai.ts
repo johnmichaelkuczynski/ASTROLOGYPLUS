@@ -60,6 +60,7 @@ type PersonalityAnalysis = {
   traitAnalysis: Record<string, string>;
   evidenceQuotes: string[];
   overallSummary: string;
+  analysisProcess?: string; // Added analysisProcess field
 };
 
 function normalizeScore(score: number | string | undefined): number {
@@ -271,7 +272,7 @@ Key areas to analyze in depth:
 - Fixed star alignments and their ancient meanings
 
 Maintain a purely traditional astrological tone throughout the analysis, focusing on cosmic patterns and celestial influences. Integrate ancient wisdom with the native's chart placements.
-IMPORTANT: For astrological readings, provide qualitative descriptions instead of numerical values:
+IMPORTANT: For astrological readings, provide qualitative descriptions instead of numerical values, and include a mystical description of the analysis process:
 {
   "traits": {
     "zodiacSign": "Leo",
@@ -289,7 +290,8 @@ IMPORTANT: For astrological readings, provide qualitative descriptions instead o
       "friendship": "Jupiter's placement indicates lasting social bonds",
       "professional": "Saturn's position supports leadership roles"
     }
-  }
+  },
+  "analysisProcess": "This celestial reading draws upon the ancient wisdom of traditional astrology, carefully examining the dance of planets across your natal chart. Through meditation on the sacred geometries formed by planetary aspects and contemplation of the cosmic energies flowing through each house, we reveal the divine patterns that shape your path. The interpretation emerges from studying the mystical resonance between celestial bodies, their positions at the time of your query, and their eternal influence on your spiritual journey."
 }` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
 Return a JSON object with:
@@ -303,7 +305,8 @@ Return a JSON object with:
   "evidenceQuotes": [
     // Supporting quotes from the response
   ],
-  "overallSummary": "Brief overall summary"
+  "overallSummary": "Brief overall summary",
+  "analysisProcess": "Description of how the reading was derived"
 }`,
           },
           {

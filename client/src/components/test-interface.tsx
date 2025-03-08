@@ -36,7 +36,7 @@ export default function TestInterface() {
   const [, setLocation] = useLocation();
   const [testType, setTestType] = useState<TestType | null>(null);
   const [testLength, setTestLength] = useState<TestLength | null>(null);
-  const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: {traitAnalysis: any; evidenceQuotes: any; overallSummary: any; explanation: any}; }>>([]);
+  const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: {traitAnalysis: any; evidenceQuotes: any; overallSummary: any; explanation: any; analysisProcess: string}; }>>([]);
   const [currentResponse, setCurrentResponse] = useState("");
   const [isCompleted, setIsCompleted] = useState(false);
   const [showError, setShowError] = useState(false);
@@ -104,6 +104,7 @@ export default function TestInterface() {
             evidenceQuotes: analysis.evidenceQuotes,
             overallSummary: analysis.overallSummary,
             explanation: analysis.explanation,
+            analysisProcess: analysis.analysisProcess, // Added analysisProcess
           },
         },
       ];
@@ -183,6 +184,11 @@ export default function TestInterface() {
             </div>
           </div>
         )}
+
+        <div className="space-y-2">
+          <h4 className="font-medium">Analysis Process</h4>
+          <p className="text-muted-foreground italic">{responses[responses.length - 1].aiAnalysis?.analysisProcess}</p>
+        </div>
       </div>
     );
   };
@@ -323,7 +329,7 @@ export default function TestInterface() {
                 className="min-h-[150px]"
               />
 
-              {responses.length > 0 && testType === "Astrological" && 
+              {responses.length > 0 && testType === "Astrological" &&
                 responses[responses.length - 1].aiAnalysis?.traits && (
                   <div className="mt-6">
                     <h3 className="text-lg font-medium mb-4">Latest Astrological Insights</h3>

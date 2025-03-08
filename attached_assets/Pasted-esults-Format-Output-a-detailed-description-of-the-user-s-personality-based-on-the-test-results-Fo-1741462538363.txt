@@ -1,0 +1,20 @@
+esults Format:
+Output a detailed description of the user's personality based on the test results. For example:
+"You are an INFJ, deeply empathetic and introspective. You thrive in meaningful, one-on-one connections and prefer calm, intimate environments. You value authenticity and look for harmony in relationships."
+2. True Flame Profile (Second Output):
+True Flame Compatibility:
+Based on the user's personality profile, determine their ideal partner traits. This is their “true flame,” or ideal match. The test should assess:
+
+Matching Traits: Identify which personality traits are most likely to complement or challenge the user in a positive way. For example, if the user is introverted, their true flame might be an extroverted personality.
+Growth and Challenge: Explain how these traits will help the user grow. If the user is highly agreeable, their true flame might challenge them to assert themselves more, for example.
+Astrological and Karmic Compatibility (optional but encouraged):
+If the user provides birth information or astrological preferences, incorporate this into the true flame analysis. Mention how their astrological traits (e.g., Sun, Moon, Rising signs) or spiritual outlook influence the kind of person they are likely to be drawn to.
+
+Explanation of Compatibility:
+After describing the user’s true flame, explain why this person would be a natural match for them. Focus on complementary traits and potential relationship dynamics.
+
+For example, if the user is introverted and sensitive, their true flame might be an extroverted, confident type who will help them embrace new experiences while offering them emotional depth and stability.
+Results Format:
+Output a description of the ideal partner (the true flame), along with a breakdown of why this person is a good match. For example:
+
+"Your true flame is someone who balances your introspection with their outgoing, confident nature. A strong extrovert, perhaps an ENFP or ESTP, who encourages you to embrace new experiences while providing a sense of stability. Together, you balance each other’s tendencies, creating a partnership that fosters personal growth and mutual understanding."

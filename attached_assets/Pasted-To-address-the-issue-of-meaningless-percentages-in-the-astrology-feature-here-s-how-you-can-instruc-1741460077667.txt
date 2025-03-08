@@ -1,0 +1,23 @@
+To address the issue of meaningless percentages in the astrology feature, here's how you can instruct Replit to fix it:
+
+Instructions for Replit to Remove or Fix Meaningless Percentages in Astrology Feature:
+
+Remove Percentages for Compatibility:
+
+Remove the use of percentages like "7000%" or "6500%" as they don't have a meaningful or standardized basis in astrology. Percentages in this context could be misleading and should be replaced with qualitative assessments of compatibility, energy balance, or connection strength.
+Replace Percentages with Qualitative Descriptions:
+
+Instead of showing a percentage for compatibility or energy levels, describe these connections in qualitative terms. For example:
+Compatibility with Romantic Relationships: "Your romantic compatibility is harmonious, marked by a strong alignment between your values and emotional needs."
+Compatibility with Professional Relationships: "In professional settings, you are likely to find success through collaborative efforts, especially with those who complement your leadership skills."
+Elemental Energy: "There is a strong balance of air and fire energy, with an intuitive sense for new ideas and a natural drive to lead. This combination fosters both creativity and adaptability."
+Avoid Numeric Values for Energy Types:
+
+The elemental energies (fire, earth, air, water) should not have numeric values associated with them. Instead, these energies should be described in terms of their influence. For example:
+Fire Energy: "Your fire energy brings passion, leadership, and a desire for adventure in life."
+Earth Energy: "Earth energy supports your grounded nature, helping you stay practical and realistic in challenging situations."
+Water Energy: "Water energy indicates a deep emotional understanding and the ability to intuitively connect with others."
+Air Energy: "Air energy fosters intellectual curiosity, communication, and adaptability in social and professional environments."
+Adjust the Tone of the Results:
+
+Ensure that the output reflects a more holistic, qualitative approach to astrology, avoiding reliance on numerical values. The focus should be on descriptive language that conveys the user's astrological traits, rather than assigning arbitrary percentages.

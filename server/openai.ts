@@ -50,9 +50,8 @@ type PersonalityResults = {
   sunSign?: string;
   moonSign?: string;
   ascendant?: string;
-  elementalBalance?: {fire: number; earth: number; air: number; water: number};
-  compatibility?: {romantic: number; friendship: number; professional: number};
-
+  elementalInfluences?: {fire: string; earth: string; air: string; water: string};
+  relationships?: {romantic: string; friendship: string; professional: string};
 };
 
 type PersonalityAnalysis = {
@@ -144,38 +143,24 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
         temperament: traits.temperament || "Sanguine",
       };
     case "Astrological":
-      const elementalBalance = traits.elementalBalance || { fire: 0, earth: 0, air: 0, water: 0 };
-      const compatibility = traits.compatibility || { romantic: 0, friendship: 0, professional: 0 };
-
-      // Normalize elemental balance scores
-      const normalizedElementalBalance = {
-        fire: Math.min(100, Math.max(0, Number(elementalBalance.fire))),
-        earth: Math.min(100, Math.max(0, Number(elementalBalance.earth))),
-        air: Math.min(100, Math.max(0, Number(elementalBalance.air))),
-        water: Math.min(100, Math.max(0, Number(elementalBalance.water))),
-      };
-
-      // Normalize compatibility scores
-      const normalizedCompatibility = {
-        romantic: Math.min(100, Math.max(0, Number(compatibility.romantic))),
-        friendship: Math.min(100, Math.max(0, Number(compatibility.friendship))),
-        professional: Math.min(100, Math.max(0, Number(compatibility.professional))),
-      };
-
       return {
         zodiacSign: traits.zodiacSign,
         sunSign: traits.sunSign,
         moonSign: traits.moonSign,
         ascendant: traits.ascendant,
-        elementalBalance: normalizedElementalBalance,
-        compatibility: normalizedCompatibility,
+        elementalInfluences: traits.elementalInfluences || {
+          fire: "", earth: "", air: "", water: ""
+        },
+        relationships: traits.relationships || {
+          romantic: "", friendship: "", professional: ""
+        }
       };
     default:
       return traits;
   }
 }
 
-export async function getNextQuestion(
+async function getNextQuestion(
   previousResponses: Array<{ question: string; response: string }>,
   testType: TestType,
 ): Promise<PersonalityQuestion> {
@@ -229,7 +214,7 @@ Return response in JSON format with the following structure:
   }
 }
 
-export async function analyzeResponse(
+async function analyzeResponse(
   response: string,
   testType: TestType,
 ): Promise<PersonalityAnalysis> {
@@ -285,44 +270,27 @@ Key areas to analyze in depth:
 - Traditional planetary hours and elections
 - Fixed star alignments and their ancient meanings
 
-Maintain a purely traditional astrological tone throughout the analysis, focusing on cosmic patterns and celestial influences. Integrate ancient wisdom with the native's chart placements.` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
-
-CRITICAL REQUIREMENTS FOR NUMERICAL SCORES:
-1. All numerical scores MUST be provided as integers between 0 and 100
-2. Never return decimals or percentages with % symbols
-3. Never return 0 unless there is absolutely no evidence for a trait
-4. Always provide a score between 20-80 if there is any evidence at all
-5. Format example: "openness": 65 (not 0.65 or "65%" or 0)
-
-${testType === "Astrological" ? `
-Return astrological scores and interpretations:
+Maintain a purely traditional astrological tone throughout the analysis, focusing on cosmic patterns and celestial influences. Integrate ancient wisdom with the native's chart placements.
+IMPORTANT: For astrological readings, provide qualitative descriptions instead of numerical values:
 {
   "traits": {
     "zodiacSign": "Leo",
     "sunSign": "Virgo",
     "moonSign": "Pisces",
     "ascendant": "Gemini",
-    "elementalBalance": {
-      "fire": 65,
-      "earth": 40,
-      "air": 75,
-      "water": 50
+    "elementalInfluences": {
+      "fire": "Strong Mars in Leo brings passionate drive and creative energy",
+      "earth": "Mercury in Virgo grounds your communication style",
+      "air": "Gemini ascendant gives mental agility and adaptability",
+      "water": "Moon in Pisces deepens emotional intuition"
     },
-    "compatibility": {
-      "romantic": 70,
-      "friendship": 65,
-      "professional": 80
+    "relationships": {
+      "romantic": "Venus in harmonious aspect suggests deep emotional connections",
+      "friendship": "Jupiter's placement indicates lasting social bonds",
+      "professional": "Saturn's position supports leadership roles"
     }
   }
-}` : testType === "Big Five" ? `
-You must return these exact fields with scores 0-100:
-{
-  "openness": 75,
-  "conscientiousness": 60,
-  "extraversion": 45,
-  "agreeableness": 80,
-  "neuroticism": 30
-}` : ""}
+}` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
 Return a JSON object with:
 {
@@ -335,8 +303,7 @@ Return a JSON object with:
   "evidenceQuotes": [
     // Supporting quotes from the response
   ],
-  "overallSummary": "Brief overall summary",
-  "explanation": "Detailed explanation of analysis process"
+  "overallSummary": "Brief overall summary"
 }`,
           },
           {
@@ -360,3 +327,5 @@ Return a JSON object with:
     throw error;
   }
 }
+
+export { getNextQuestion, analyzeResponse };

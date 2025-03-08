@@ -137,6 +137,56 @@ export default function TestInterface() {
     return Math.min(100, Math.max(0, value / 100)); // Normalize to 0-1 range
   };
 
+  const renderAstrologicalResults = (results: any) => {
+    if (!results) return null;
+
+    return (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4">
+          <div>
+            <h4 className="font-medium">Zodiac Sign</h4>
+            <p>{results.zodiacSign}</p>
+          </div>
+          <div>
+            <h4 className="font-medium">Sun Sign</h4>
+            <p>{results.sunSign}</p>
+          </div>
+          <div>
+            <h4 className="font-medium">Moon Sign</h4>
+            <p>{results.moonSign}</p>
+          </div>
+          <div>
+            <h4 className="font-medium">Ascendant</h4>
+            <p>{results.ascendant}</p>
+          </div>
+        </div>
+
+        {results.elementalInfluences && (
+          <div className="space-y-2">
+            <h4 className="font-medium">Elemental Influences</h4>
+            <div className="space-y-1">
+              <p>Fire: {results.elementalInfluences.fire}</p>
+              <p>Earth: {results.elementalInfluences.earth}</p>
+              <p>Air: {results.elementalInfluences.air}</p>
+              <p>Water: {results.elementalInfluences.water}</p>
+            </div>
+          </div>
+        )}
+
+        {results.relationships && (
+          <div className="space-y-2">
+            <h4 className="font-medium">Relationship Dynamics</h4>
+            <div className="space-y-1">
+              <p>Romantic: {results.relationships.romantic}</p>
+              <p>Friendship: {results.relationships.friendship}</p>
+              <p>Professional: {results.relationships.professional}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
 
   if (!testType) {
     return (
@@ -272,6 +322,14 @@ export default function TestInterface() {
                 placeholder="Type your response here... (Press Enter to submit)"
                 className="min-h-[150px]"
               />
+
+              {responses.length > 0 && testType === "Astrological" && 
+                responses[responses.length - 1].aiAnalysis?.traits && (
+                  <div className="mt-6">
+                    <h3 className="text-lg font-medium mb-4">Latest Astrological Insights</h3>
+                    {renderAstrologicalResults(responses[responses.length - 1].aiAnalysis.traits)}
+                  </div>
+                )}
 
               <div className="flex justify-between">
                 <Button

@@ -222,35 +222,52 @@ export async function analyzeResponse(
         messages: [
           {
             role: "system",
-            content: `${testType === "Astrological" ? `You are an expert astrologer with deep knowledge of traditional astrological principles. Analyze the response using proper astrological terminology and concepts.
+            content: `${testType === "Astrological" ? `You are an expert astrologer with deep knowledge of traditional astrological principles. Analyze the response using proper astrological terminology and concepts, providing rich and detailed interpretations.
 
-Key areas to consider:
+Key areas to analyze in depth:
 1. Zodiac Signs Analysis:
-- Interpret Sun, Moon, and Rising signs' influence
-- Analyze planetary rulerships and dignities
-- Consider elemental balances (Fire, Earth, Air, Water)
+- Interpret Sun, Moon, and Rising signs' influence on personality and life path
+- Analyze planetary rulerships and dignities in the natal chart
+- Consider the intricate balance of elements (Fire, Earth, Air, Water) and their impact
+- Examine the influence of fixed stars and lunar nodes
+- Interpret the Midheaven and IC axis for life direction
 
 2. Planetary Influences:
-- Major planetary placements and their aspects
-- Current transits and their effects
-- Retrograde periods and their impact
+- Major planetary placements and their aspects, particularly to luminaries
+- Current transits and their effects on life circumstances
+- Retrograde periods and their karmic implications
+- Planetary hours and their influence on daily life
+- Critical degrees and sensitive points in the chart
 
 3. Houses and Aspects:
-- Analyze house placements and their life areas
-- Consider major aspects (conjunctions, squares, trines)
-- Evaluate angular house placements
+- Analyze house placements and their manifestation in different life areas
+- Consider major aspects (conjunctions, squares, trines, oppositions, sextiles)
+- Evaluate angular house placements and their immediate impact
+- Interpret intercepted houses and their karmic significance
+- Study house rulers and their dignity
 
 4. Elemental & Modal Qualities:
-- Balance of elements in the chart
-- Cardinal, Fixed, and Mutable qualities
-- Hemispheric emphasis
+- Balance of elements in the chart and their expression
+- Cardinal, Fixed, and Mutable qualities in personality expression
+- Hemispheric emphasis and its influence on life approach
+- Elemental triplicities and their spiritual significance
+- Modal crosses and their role in life challenges
 
 5. Predictive Techniques:
-- Current progressions and transits
-- Upcoming planetary returns
-- Eclipse influences
+- Current progressions and their unfolding narrative
+- Upcoming planetary returns and their transformative potential
+- Eclipse influences on personal evolution
+- Profection years and activated time lords
+- Planetary periods and their cyclic influence
 
-Return an analysis that incorporates these traditional astrological concepts while maintaining a mystical yet professional tone.` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
+6. Traditional Concepts:
+- Lots and Arabic Parts significance
+- Traditional planetary joys and their manifestation
+- Essential and accidental dignities
+- Traditional planetary hours and elections
+- Fixed star alignments and their ancient meanings
+
+Maintain a purely traditional astrological tone throughout the analysis, focusing on cosmic patterns and celestial influences. Integrate ancient wisdom with the native's chart placements.` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
 CRITICAL REQUIREMENTS FOR NUMERICAL SCORES:
 1. All numerical scores MUST be provided as integers between 0 and 100

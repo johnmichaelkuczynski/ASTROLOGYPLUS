@@ -10,6 +10,7 @@ import { Loader2, Home, RefreshCcw } from "lucide-react";
 import { TestType } from "@shared/schema";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { PlanetaryChart } from "./planetary-chart";
 
 type TestLength = "mini" | "short" | "medium" | "long";
 const questionCounts: Record<TestLength, number> = {
@@ -160,6 +161,16 @@ export default function TestInterface() {
             <h4 className="font-medium">Ascendant</h4>
             <p>{results.ascendant}</p>
           </div>
+        </div>
+
+        <div className="my-8">
+          <h4 className="font-medium mb-4">Planetary Positions</h4>
+          <PlanetaryChart
+            zodiacSign={results.zodiacSign}
+            sunSign={results.sunSign}
+            moonSign={results.moonSign}
+            ascendant={results.ascendant}
+          />
         </div>
 
         {results.elementalInfluences && (

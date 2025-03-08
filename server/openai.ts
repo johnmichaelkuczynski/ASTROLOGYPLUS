@@ -82,9 +82,19 @@ async function getNextQuestion(
          - Where they're most likely to find compatible partners
 
          Focus on gathering specific details about their romantic preferences and compatibility factors.
-         Return response in JSON format: { "question": "Your question here", "followUp": "Optional followup prompt" }`
+
+         Return your response in this exact JSON format:
+         {
+           "question": "Your question here",
+           "followUp": "Optional followup prompt"
+         }`
       : `You are an expert ${testType} assessment professional. Generate questions that explore core aspects of ${testType} analysis.
-         Return response in JSON format: { "question": "Your question here", "followUp": "Optional followup prompt" }`;
+
+         Return your response in this exact JSON format:
+         {
+           "question": "Your question here",
+           "followUp": "Optional followup prompt"
+         }`;
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
@@ -98,7 +108,6 @@ async function getNextQuestion(
           content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate the next question to build a complete ${testType} profile.`,
         },
       ],
-      response_format: { type: "json_object" }
     });
 
     const content = response.choices[0].message.content || "{}";
@@ -133,7 +142,7 @@ async function analyzeResponse(
          - How to recognize potential matches
          - Strategies for building connection
 
-         Return a JSON object with:
+         Return your response in this exact JSON format:
          {
            "traits": {
              "trueFlamePotential": {
@@ -153,15 +162,15 @@ async function analyzeResponse(
              }
            },
            "traitAnalysis": {
-             "trait1": "analysis1",
-             "trait2": "analysis2"
+             "trait1": "detailed analysis of trait1",
+             "trait2": "detailed analysis of trait2"
            },
-           "evidenceQuotes": ["quote1", "quote2"],
-           "overallSummary": "summary",
-           "analysisProcess": "process"
+           "evidenceQuotes": ["relevant quote 1", "relevant quote 2"],
+           "overallSummary": "comprehensive matching summary",
+           "analysisProcess": "explanation of analysis method"
          }`
       : `You are an expert ${testType} assessment professional.
-         Analyze the response for core ${testType} traits and provide a JSON object with:
+         Analyze the response for core ${testType} traits and provide your analysis in this exact JSON format:
          {
            "traits": {
              "openness": 0.85,
@@ -171,12 +180,12 @@ async function analyzeResponse(
              "neuroticism": 0.45
            },
            "traitAnalysis": {
-             "trait1": "analysis1",
-             "trait2": "analysis2"
+             "openness": "detailed analysis of openness",
+             "conscientiousness": "detailed analysis of conscientiousness"
            },
-           "evidenceQuotes": ["quote1", "quote2"],
-           "overallSummary": "summary",
-           "analysisProcess": "process"
+           "evidenceQuotes": ["relevant quote 1", "relevant quote 2"],
+           "overallSummary": "comprehensive personality summary",
+           "analysisProcess": "explanation of analysis method"
          }`;
 
     const result = await openai.chat.completions.create({
@@ -191,7 +200,6 @@ async function analyzeResponse(
           content: `Analyze this response in detail: ${response}`,
         },
       ],
-      response_format: { type: "json_object" }
     });
 
     const content = result.choices[0].message.content || "{}";

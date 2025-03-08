@@ -45,6 +45,14 @@ type PersonalityResults = {
   strengths?: string[];
   // Temperament Theory results
   temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
+  //Astrological additions
+  zodiacSign?: string;
+  sunSign?: string;
+  moonSign?: string;
+  ascendant?: string;
+  elementalBalance?: {fire: number; earth: number; air: number; water: number};
+  compatibility?: {romantic: number; friendship: number; professional: number};
+
 };
 
 type PersonalityAnalysis = {
@@ -135,6 +143,15 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
       return {
         temperament: traits.temperament || "Sanguine",
       };
+    case "Astrological":
+      return {
+        zodiacSign: traits.zodiacSign,
+        sunSign: traits.sunSign,
+        moonSign: traits.moonSign,
+        ascendant: traits.ascendant,
+        elementalBalance: traits.elementalBalance,
+        compatibility: traits.compatibility,
+      };
     default:
       return traits;
   }
@@ -150,72 +167,25 @@ export async function getNextQuestion(
       messages: [
         {
           role: "system",
-          content: `You are a professional personality test interviewer conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question. 
+          content: `You are a professional ${testType === "Astrological" ? "astrologer" : "personality test interviewer"} conducting a ${testType} assessment. Generate the next question based on previous responses. If this is the first question, provide an engaging opening question.
 
-Your questions should be highly specific and designed to elicit detailed, personal responses. Each question should build upon previous responses to explore new aspects of the personality dimension being assessed.
+Your questions should be ${testType === "Astrological" ? "focused on gathering information about significant life events, personality traits, and experiences that correlate with astrological transits and natal chart placements" : "highly specific and designed to elicit detailed, personal responses"}. Each question should build upon previous responses to explore new aspects of the ${testType === "Astrological" ? "natal chart and planetary influences" : "personality dimension being assessed"}.
 
-Test-specific guidelines:
-${testType === "Big Five" ? `
+${testType === "Astrological" ? `
+Test-specific guidelines for Astrological assessment:
+- Ask about experiences during major planetary transits
+- Explore how different house placements manifest in their life
+- Investigate the influence of their Sun, Moon, and Rising signs
+- Examine the impact of planetary aspects on their personality
+- Look into how elemental balances affect their decision-making
+- Consider the role of zodiac compatibility in their relationships
+- Explore how retrograde periods affect their life experiences
+` : testType === "Big Five" ? `
 - For Openness: Ask about creativity, intellectual curiosity, and openness to new experiences
 - For Conscientiousness: Explore organization, responsibility, and goal-oriented behavior
 - For Extraversion: Investigate social interaction preferences and energy sources
 - For Agreeableness: Examine empathy, cooperation, and interpersonal relationships
 - For Neuroticism: Look into emotional stability and stress response patterns` : ""}
-
-${testType === "MBTI" ? `
-- For E/I: Explore energy sources and social interaction preferences
-- For S/N: Investigate information processing and decision-making approaches
-- For T/F: Examine decision-making criteria and value systems
-- For J/P: Look into lifestyle preferences and organization styles` : ""}
-
-${testType === "Enneagram" ? `
-- Focus on core motivations and fears
-- Explore childhood patterns and defense mechanisms
-- Investigate stress and growth patterns
-- Look into relationship dynamics
-- Examine decision-making processes` : ""}
-
-${testType === "DISC" ? `
-- Investigate workplace communication styles
-- Explore leadership approaches
-- Look into conflict resolution methods
-- Examine team dynamics preferences
-- Investigate stress response patterns` : ""}
-
-${testType === "16PF" ? `
-- Explore warmth and social boldness
-- Investigate reasoning and problem-solving approaches
-- Look into emotional stability
-- Examine rule-consciousness and perfectionism
-- Investigate openness to change` : ""}
-
-${testType === "Holland Code" ? `
-- Explore specific work activities preferences
-- Investigate skill development patterns
-- Look into career values and goals
-- Examine preferred work environments
-- Investigate problem-solving approaches` : ""}
-
-${testType === "CPI" ? `
-- Explore social interaction patterns
-- Investigate leadership and responsibility
-- Look into self-control and maturity
-- Examine interpersonal attitudes
-- Investigate achievement motivation` : ""}
-
-${testType === "Clifton Strengths" ? `
-- Explore specific achievement situations
-- Investigate natural talents and abilities
-- Look into preferred work methods
-- Examine learning patterns
-- Investigate relationship building approaches` : ""}
-
-${testType === "Temperament Theory" ? `
-- Explore emotional response patterns
-- Investigate social interaction preferences
-- Look into activity and energy levels
-- Examine adaptability to change
-- Investigate stress coping mechanisms` : ""}
 
 Return response in JSON format with the following structure:
 {
@@ -252,7 +222,35 @@ export async function analyzeResponse(
         messages: [
           {
             role: "system",
-            content: `You are an expert in ${testType} personality assessment with years of clinical experience. Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
+            content: `${testType === "Astrological" ? `You are an expert astrologer with deep knowledge of traditional astrological principles. Analyze the response using proper astrological terminology and concepts.
+
+Key areas to consider:
+1. Zodiac Signs Analysis:
+- Interpret Sun, Moon, and Rising signs' influence
+- Analyze planetary rulerships and dignities
+- Consider elemental balances (Fire, Earth, Air, Water)
+
+2. Planetary Influences:
+- Major planetary placements and their aspects
+- Current transits and their effects
+- Retrograde periods and their impact
+
+3. Houses and Aspects:
+- Analyze house placements and their life areas
+- Consider major aspects (conjunctions, squares, trines)
+- Evaluate angular house placements
+
+4. Elemental & Modal Qualities:
+- Balance of elements in the chart
+- Cardinal, Fixed, and Mutable qualities
+- Hemispheric emphasis
+
+5. Predictive Techniques:
+- Current progressions and transits
+- Upcoming planetary returns
+- Eclipse influences
+
+Return an analysis that incorporates these traditional astrological concepts while maintaining a mystical yet professional tone.` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
 
 CRITICAL REQUIREMENTS FOR NUMERICAL SCORES:
 1. All numerical scores MUST be provided as integers between 0 and 100
@@ -261,92 +259,34 @@ CRITICAL REQUIREMENTS FOR NUMERICAL SCORES:
 4. Always provide a score between 20-80 if there is any evidence at all
 5. Format example: "openness": 65 (not 0.65 or "65%" or 0)
 
-Specific scoring requirements for ${testType}:
-
-${testType === "Big Five" ? `
+${testType === "Astrological" ? `
+Return astrological scores and interpretations:
+{
+  "traits": {
+    "zodiacSign": "Leo",
+    "sunSign": "Virgo",
+    "moonSign": "Pisces",
+    "ascendant": "Gemini",
+    "elementalBalance": {
+      "fire": 65,
+      "earth": 40,
+      "air": 75,
+      "water": 50
+    },
+    "compatibility": {
+      "romantic": 70,
+      "friendship": 65,
+      "professional": 80
+    }
+  }
+}` : testType === "Big Five" ? `
 You must return these exact fields with scores 0-100:
 {
-  "openness": 75,        // Example score
+  "openness": 75,
   "conscientiousness": 60,
   "extraversion": 45,
   "agreeableness": 80,
   "neuroticism": 30
-}` : ""}
-
-${testType === "Holland Code" ? `
-You must return these exact fields with scores 0-100:
-{
-  "realistic": 65,      // Example score
-  "investigative": 70,
-  "artistic": 55,
-  "social": 45,
-  "enterprising": 80,
-  "conventional": 35
-}` : ""}
-
-${testType === "DISC" ? `
-You must return these exact fields with scores 0-100:
-{
-  "dominance": 75,     // Example score
-  "influence": 60,
-  "steadiness": 45,
-  "conscientiousness": 80
-}` : ""}
-
-${testType === "CPI" ? `
-Return relevant scales with scores 0-100:
-{
-  "scales": {
-    "dominance": 75,    // Example score
-    "sociability": 60,
-    "self_acceptance": 45,
-    // Add other relevant scales
-  }
-}` : ""}
-
-${testType === "16PF" ? `
-Return relevant factors with scores 0-100:
-{
-  "factors": {
-    "warmth": 75,       // Example score
-    "reasoning": 60,
-    "emotional_stability": 45,
-    // Add other relevant factors
-  }
-}` : ""}
-
-${testType === "MBTI" ? `
-Return exact letter preferences (no scores):
-{
-  "mindEnergy": "E",          // Must be "E" or "I"
-  "informationProcessing": "N", // Must be "S" or "N"
-  "decisionMaking": "T",      // Must be "T" or "F"
-  "lifestyle": "J"           // Must be "J" or "P"
-}` : ""}
-
-${testType === "Enneagram" ? `
-Return type and wing as numbers:
-{
-  "type": 3,    // Must be 1-9
-  "wing": 4     // Must be 1-9, adjacent to type
-}` : ""}
-
-${testType === "Clifton Strengths" ? `
-Return exactly 5 strengths as strings:
-{
-  "strengths": [
-    "Achiever",
-    "Strategic",
-    "Learner",
-    "Individualization",
-    "Analytical"
-  ]
-}` : ""}
-
-${testType === "Temperament Theory" ? `
-Return single temperament type:
-{
-  "temperament": "Sanguine"  // Must be one of: "Sanguine", "Choleric", "Melancholic", "Phlegmatic"
 }` : ""}
 
 Return a JSON object with:
@@ -382,6 +322,6 @@ Return a JSON object with:
     return analysis;
   } catch (error) {
     console.error("Error analyzing response:", error);
-    throw error; // Re-throw to be handled by the client
+    throw error;
   }
 }

@@ -108,6 +108,7 @@ async function getNextQuestion(
           content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate the next question to build a complete ${testType} profile.`,
         },
       ],
+      response_format: { type: "json_object" }
     });
 
     const content = response.choices[0].message.content || "{}";
@@ -198,6 +199,7 @@ async function analyzeResponse(
           content: `Analyze this response in detail: ${response}`,
         },
       ],
+      response_format: { type: "json_object" }
     });
 
     const content = result.choices[0].message.content || "{}";

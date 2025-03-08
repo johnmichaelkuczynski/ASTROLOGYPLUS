@@ -142,7 +142,7 @@ async function analyzeResponse(
          - How to recognize potential matches
          - Strategies for building connection
 
-         Return your response in this exact JSON format:
+         Return your analysis in this exact JSON format:
          {
            "traits": {
              "trueFlamePotential": {

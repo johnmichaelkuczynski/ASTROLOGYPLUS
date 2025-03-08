@@ -92,7 +92,7 @@ export const testResults = pgTable("test_results", {
   completedAt: text("completed_at").notNull(),
 });
 
-// Update the insert schemas
+// Update the insert schemas with proper type definitions
 export const insertUserSchema = createInsertSchema(users).extend({
   birthday: z.string().optional(),
   astrologicalInfo: z.object({
@@ -105,6 +105,7 @@ export const insertUserSchema = createInsertSchema(users).extend({
 
 export const insertTestResultSchema = createInsertSchema(testResults);
 
+// Export proper type definitions
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type TestResult = typeof testResults.$inferSelect;

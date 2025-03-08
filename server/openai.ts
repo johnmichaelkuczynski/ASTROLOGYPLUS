@@ -144,13 +144,31 @@ function normalizeTraits(traits: PersonalityResults, testType: TestType): Person
         temperament: traits.temperament || "Sanguine",
       };
     case "Astrological":
+      const elementalBalance = traits.elementalBalance || { fire: 0, earth: 0, air: 0, water: 0 };
+      const compatibility = traits.compatibility || { romantic: 0, friendship: 0, professional: 0 };
+
+      // Normalize elemental balance scores
+      const normalizedElementalBalance = {
+        fire: Math.min(100, Math.max(0, Number(elementalBalance.fire))),
+        earth: Math.min(100, Math.max(0, Number(elementalBalance.earth))),
+        air: Math.min(100, Math.max(0, Number(elementalBalance.air))),
+        water: Math.min(100, Math.max(0, Number(elementalBalance.water))),
+      };
+
+      // Normalize compatibility scores
+      const normalizedCompatibility = {
+        romantic: Math.min(100, Math.max(0, Number(compatibility.romantic))),
+        friendship: Math.min(100, Math.max(0, Number(compatibility.friendship))),
+        professional: Math.min(100, Math.max(0, Number(compatibility.professional))),
+      };
+
       return {
         zodiacSign: traits.zodiacSign,
         sunSign: traits.sunSign,
         moonSign: traits.moonSign,
         ascendant: traits.ascendant,
-        elementalBalance: traits.elementalBalance,
-        compatibility: traits.compatibility,
+        elementalBalance: normalizedElementalBalance,
+        compatibility: normalizedCompatibility,
       };
     default:
       return traits;

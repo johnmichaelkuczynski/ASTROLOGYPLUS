@@ -74,16 +74,36 @@ type PersonalityResults = {
   };
   // True Flame Compatibility Results
   trueFlamePotential?: {
-    idealTraits: string[];
-    complementaryQualities: string[];
-    growthAreas: string[];
-    compatibilityReasoning: string;
-    matchDescription: string;
-  };
-  relationshipDynamics?: {
-    strengths: string[];
-    challenges: string[];
-    growthOpportunities: string[];
+    romanticStyle: {
+      attractionTriggers: string[];
+      expressionStyle: string;
+      intimacyNeeds: string[];
+    };
+    idealPartnerTraits: {
+      essential: string[];
+      complementary: string[];
+      challenging: string[];
+    };
+    attractionPatterns: {
+      initialAttractions: string[];
+      deeperConnections: string[];
+      redFlags: string[];
+    };
+    relationshipDynamics: {
+      communicationStyle: string;
+      emotionalBonds: string;
+      growthAreas: string[];
+    };
+    compatibilityInsights: {
+      bestMatches: string[];
+      matchReasons: string[];
+      potentialChallenges: string[];
+    };
+    matchingGuidance: {
+      whereToFind: string[];
+      howToRecognize: string[];
+      connectionStrategies: string[];
+    };
   };
 };
 
@@ -100,8 +120,29 @@ async function getNextQuestion(
   testType: TestType,
 ): Promise<PersonalityQuestion> {
   try {
-    const systemPrompt = testType === "Comprehensive" || testType === "True Flame" 
-      ? `You are an expert psychological profiler conducting a comprehensive personality assessment. Generate probing questions that explore:
+    const systemPrompt = testType === "True Flame" 
+      ? `You are an expert matchmaker and relationship coach helping someone understand their ideal romantic matches. Generate questions that explore:
+
+         - Their attraction patterns and what draws them to others
+         - Their relationship history and what they've learned
+         - Their emotional needs and communication style in relationships
+         - Their ideal partner qualities and deal-breakers
+         - Their romantic aspirations and relationship goals
+
+         Each question should help build a detailed profile for romantic compatibility matching.
+         Focus on gathering insights about:
+         - What initially attracts them to others
+         - Their deeper connection needs
+         - Their relationship patterns
+         - Their ideal relationship dynamic
+
+         Return the response in JSON format with:
+         {
+           "question": "Your insightful question here",
+           "followUp": "Optional follow-up prompt for more detail"
+         }`
+      : testType === "Comprehensive" 
+        ? `You are an expert psychological profiler conducting a comprehensive personality assessment. Generate probing questions that explore:
          - Big Five personality traits
          - MBTI preferences
          - Attachment style patterns
@@ -123,8 +164,7 @@ async function getNextQuestion(
            "question": "Your insightful question here",
            "followUp": "Optional follow-up prompt for more detail"
          }`
-      : `You are a professional ${testType === "Astrological" ? "astrologer" : "personality test interviewer"} conducting a ${testType} assessment.
-
+        : `You are a professional ${testType === "Astrological" ? "astrologer" : "personality test interviewer"} conducting a ${testType} assessment.
          Return the response in JSON format with:
          {
            "question": "Your insightful question here",
@@ -132,7 +172,7 @@ async function getNextQuestion(
          }`;
 
     const response = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-4",
       messages: [
         {
           role: "system",
@@ -159,8 +199,37 @@ async function analyzeResponse(
   testType: TestType,
 ): Promise<PersonalityAnalysis> {
   try {
-    const systemPrompt = testType === "Comprehensive" || testType === "True Flame"
-      ? `You are an expert psychological profiler synthesizing personality assessment data. Analyze the response for:
+    const systemPrompt = testType === "True Flame"
+      ? `You are an expert matchmaker analyzing someone's romantic compatibility profile. Analyze the response for:
+
+         1. Attraction & Connection Profile:
+         - Initial attraction triggers
+         - Deeper connection needs
+         - Communication and intimacy style
+
+         2. Ideal Partner Profile:
+         - Essential qualities needed
+         - Complementary traits that would work well
+         - Potential relationship dynamics
+
+         3. Matching Insights:
+         - Best personality types for compatibility
+         - Where to find potential matches
+         - How to recognize compatible partners
+
+         4. Relationship Success Factors:
+         - Key compatibility indicators
+         - Potential growth areas
+         - Connection strategies
+
+         Return a JSON object with detailed matching and compatibility insights focusing on:
+         1. "traits": Comprehensive romantic compatibility metrics
+         2. "traitAnalysis": Detailed interpretation of matching potential
+         3. "evidenceQuotes": Supporting quotes about relationship patterns
+         4. "overallSummary": Clear guidance on ideal matches
+         5. "analysisProcess": Explanation of the matching approach`
+      : testType === "Comprehensive"
+        ? `You are an expert psychological profiler synthesizing personality assessment data. Analyze the response for:
 
 1. Core Personality Profile:
 - Big Five trait levels
@@ -187,7 +256,7 @@ Return a JSON object with:
 3. "evidenceQuotes": Supporting quotes from the response
 4. "overallSummary": Synthesis of key findings
 5. "analysisProcess": Explanation of the analytical approach used`
-      : `You are an expert in ${testType} assessment. Return your analysis in JSON format with the following structure:
+        : `You are an expert in ${testType} assessment. Return your analysis in JSON format with the following structure:
          {
            "traits": {},
            "traitAnalysis": {},
@@ -197,7 +266,7 @@ Return a JSON object with:
          }`;
 
     const result = await openai.chat.completions.create({
-      model: "gpt-4o",
+      model: "gpt-4",
       messages: [
         {
           role: "system",

@@ -12,11 +12,15 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useToast } from "@/hooks/use-toast";
 import { PlanetaryChart } from "./planetary-chart";
 
-// Simplified test lengths - all tests are 3 questions except mini
-type TestLength = "mini" | "full";
+// Update test lengths with full range of options
+type TestLength = "single" | "mini" | "short" | "medium" | "long" | "comprehensive";
 const questionCounts: Record<TestLength, number> = {
-  mini: 1,
-  full: 3
+  single: 1,
+  mini: 3,
+  short: 5,
+  medium: 10,
+  long: 25,
+  comprehensive: 50
 };
 
 interface Question {
@@ -65,9 +69,9 @@ export default function TestInterface() {
   const { toast } = useToast();
 
   // Only enable question fetching if we haven't reached the question limit
-  const shouldFetchQuestion = testLength !== null && 
-    testType !== null && 
-    !isCompleted && 
+  const shouldFetchQuestion = testLength !== null &&
+    testType !== null &&
+    !isCompleted &&
     responses.length < questionCounts[testLength];
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery<Question>({
@@ -118,9 +122,9 @@ export default function TestInterface() {
   });
 
   const handleSubmitResponse = async () => {
-    if (!testLength || !question?.question || !currentResponse.trim() || 
-        analyzeMutation.isPending || submitMutation.isPending || 
-        responses.length >= questionCounts[testLength]) return;
+    if (!testLength || !question?.question || !currentResponse.trim() ||
+      analyzeMutation.isPending || submitMutation.isPending ||
+      responses.length >= questionCounts[testLength]) return;
 
     const isLastQuestion = responses.length === questionCounts[testLength] - 1;
 
@@ -186,7 +190,7 @@ export default function TestInterface() {
   };
 
   const formatPercentage = (value: number) => {
-    return Math.min(100, Math.max(0, value * 100)); 
+    return Math.min(100, Math.max(0, value * 100));
   };
 
   const renderAstrologicalResults = (results: any) => {
@@ -252,55 +256,96 @@ export default function TestInterface() {
   const renderTrueFlameResults = (results: any) => {
     if (!results?.trueFlamePotential) return null;
 
-    const { trueFlamePotential, relationshipDynamics } = results;
+    const { trueFlamePotential } = results;
 
     return (
       <div className="space-y-6">
         <div className="space-y-4">
           <h3 className="text-xl font-semibold flex items-center gap-2">
             <Heart className="text-primary" />
-            Interim True Flame Analysis
+            True Flame Match Analysis
           </h3>
+
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Current Insights</CardTitle>
+                <CardTitle className="text-lg">Your Attraction Style</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="list-disc pl-4 space-y-2">
-                  {Array.isArray(trueFlamePotential.idealTraits) && 
-                    trueFlamePotential.idealTraits.map((trait: string, i: number) => (
-                      <li key={i}>{trait}</li>
-                    ))}
-                </ul>
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-medium mb-2">What Attracts You</h4>
+                    <ul className="list-disc pl-4 space-y-2">
+                      {trueFlamePotential.romanticStyle?.attractionTriggers.map((trait, i) => (
+                        <li key={i} className="text-sm">{trait}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Your Intimacy Needs</h4>
+                    <ul className="list-disc pl-4 space-y-2">
+                      {trueFlamePotential.romanticStyle?.intimacyNeeds.map((need, i) => (
+                        <li key={i} className="text-sm">{need}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </CardContent>
             </Card>
+
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Growth Areas</CardTitle>
+                <CardTitle className="text-lg">Your Ideal Match</CardTitle>
               </CardHeader>
               <CardContent>
-                <ul className="list-disc pl-4 space-y-2">
-                  {Array.isArray(trueFlamePotential.growthAreas) &&
-                    trueFlamePotential.growthAreas.map((area: string, i: number) => (
-                      <li key={i}>{area}</li>
-                    ))}
-                </ul>
+                <div className="space-y-4">
+                  <div>
+                    <h4 className="font-medium mb-2">Essential Qualities</h4>
+                    <ul className="list-disc pl-4 space-y-2">
+                      {trueFlamePotential.idealPartnerTraits?.essential.map((trait, i) => (
+                        <li key={i} className="text-sm">{trait}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-medium mb-2">Best Matches</h4>
+                    <ul className="list-disc pl-4 space-y-2">
+                      {trueFlamePotential.compatibilityInsights?.bestMatches.map((match, i) => (
+                        <li key={i} className="text-sm">{match}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
               </CardContent>
             </Card>
           </div>
-        </div>
 
-        {relationshipDynamics && (
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Current Understanding</CardTitle>
+              <CardTitle className="text-lg">Finding Your True Flame</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">{trueFlamePotential.matchDescription}</p>
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-medium mb-2">Where to Look</h4>
+                  <ul className="list-disc pl-4 space-y-2">
+                    {trueFlamePotential.matchingGuidance?.whereToFind.map((place, i) => (
+                      <li key={i} className="text-sm">{place}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <h4 className="font-medium mb-2">How to Connect</h4>
+                  <ul className="list-disc pl-4 space-y-2">
+                    {trueFlamePotential.matchingGuidance?.connectionStrategies.map((strategy, i) => (
+                      <li key={i} className="text-sm">{strategy}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
             </CardContent>
           </Card>
-        )}
+        </div>
       </div>
     );
   };
@@ -362,17 +407,41 @@ export default function TestInterface() {
         </CardHeader>
         <CardContent className="space-y-4">
           <Button
-            onClick={() => setTestLength("mini")}
+            onClick={() => setTestLength("single")}
             className="w-full"
             variant="secondary"
           >
-            Mini Test (1 question)
+            Quick Test (1 question)
           </Button>
           <Button
-            onClick={() => setTestLength("full")}
+            onClick={() => setTestLength("mini")}
             className="w-full"
           >
-            Full Test (3 questions)
+            Mini Test (3 questions)
+          </Button>
+          <Button
+            onClick={() => setTestLength("short")}
+            className="w-full"
+          >
+            Short Test (5 questions)
+          </Button>
+          <Button
+            onClick={() => setTestLength("medium")}
+            className="w-full"
+          >
+            Medium Test (10 questions)
+          </Button>
+          <Button
+            onClick={() => setTestLength("long")}
+            className="w-full"
+          >
+            Full Test (25 questions)
+          </Button>
+          <Button
+            onClick={() => setTestLength("comprehensive")}
+            className="w-full"
+          >
+            Comprehensive Test (50 questions)
           </Button>
           <Button
             variant="outline"
@@ -461,7 +530,7 @@ export default function TestInterface() {
           <div className="space-y-2">
             <Progress value={formatPercentage(progress)} />
             <p className="text-sm text-muted-foreground text-center">
-              Question {responses.length + 1} of {questionCounts[testLength!]}
+              Question {responses.length + 1} of {questionCounts[testLength]}
             </p>
           </div>
 
@@ -516,7 +585,7 @@ export default function TestInterface() {
                     !currentResponse.trim() ||
                     analyzeMutation.isPending ||
                     submitMutation.isPending ||
-                    responses.length >= questionCounts[testLength!]
+                    responses.length >= questionCounts[testLength]
                   }
                 >
                   {analyzeMutation.isPending || submitMutation.isPending

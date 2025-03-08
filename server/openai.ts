@@ -12,109 +12,6 @@ type PersonalityQuestion = {
   followUp?: string;
 };
 
-type PersonalityResults = {
-  // Big Five results
-  openness?: number;
-  conscientiousness?: number;
-  extraversion?: number;
-  agreeableness?: number;
-  neuroticism?: number;
-  // MBTI results
-  mindEnergy?: "E" | "I";
-  informationProcessing?: "S" | "N";
-  decisionMaking?: "T" | "F";
-  lifestyle?: "J" | "P";
-  // Enneagram results
-  type?: number;
-  wing?: number;
-  // DISC results
-  dominance?: number;
-  influence?: number;
-  steadiness?: number;
-  // Holland Code results
-  realistic?: number;
-  investigative?: number;
-  artistic?: number;
-  social?: number;
-  enterprising?: number;
-  conventional?: number;
-  // CPI results
-  scales?: Record<string, number>;
-  // Clifton Strengths results
-  strengths?: string[];
-  // Temperament Theory results
-  temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
-  // Astrological results
-  zodiacSign?: string;
-  sunSign?: string;
-  moonSign?: string;
-  ascendant?: string;
-  elementalInfluences?: {
-    fire: string;
-    earth: string;
-    air: string;
-    water: string;
-  };
-  relationships?: {
-    romantic: string;
-    friendship: string;
-    professional: string;
-  };
-  // New Comprehensive Assessment Results
-  attachmentStyle?: "Secure" | "Anxious" | "Avoidant" | "Disorganized";
-  emotionalNeeds?: {
-    primary: string;
-    secondary: string;
-    description: string;
-  };
-  communicationStyle?: {
-    primary: string;
-    strengths: string[];
-    challenges: string[];
-  };
-  // True Flame Compatibility Results
-  trueFlamePotential?: {
-    romanticStyle: {
-      attractionTriggers: string[];
-      expressionStyle: string;
-      intimacyNeeds: string[];
-    };
-    idealPartnerTraits: {
-      essential: string[];
-      complementary: string[];
-      challenging: string[];
-    };
-    attractionPatterns: {
-      initialAttractions: string[];
-      deeperConnections: string[];
-      redFlags: string[];
-    };
-    relationshipDynamics: {
-      communicationStyle: string;
-      emotionalBonds: string;
-      growthAreas: string[];
-    };
-    compatibilityInsights: {
-      bestMatches: string[];
-      matchReasons: string[];
-      potentialChallenges: string[];
-    };
-    matchingGuidance: {
-      whereToFind: string[];
-      howToRecognize: string[];
-      connectionStrategies: string[];
-    };
-  };
-};
-
-type PersonalityAnalysis = {
-  traits: PersonalityResults;
-  traitAnalysis: Record<string, string>;
-  evidenceQuotes: string[];
-  overallSummary: string;
-  analysisProcess: string;
-};
-
 async function getNextQuestion(
   previousResponses: Array<{ question: string; response: string }>,
   testType: TestType,
@@ -130,17 +27,7 @@ async function getNextQuestion(
          - Their romantic aspirations and relationship goals
 
          Each question should help build a detailed profile for romantic compatibility matching.
-         Focus on gathering insights about:
-         - What initially attracts them to others
-         - Their deeper connection needs
-         - Their relationship patterns
-         - Their ideal relationship dynamic
-
-         Return the response in JSON format with:
-         {
-           "question": "Your insightful question here",
-           "followUp": "Optional follow-up prompt for more detail"
-         }`
+         Format your response as a question with an optional follow-up prompt.`
       : testType === "Comprehensive" 
         ? `You are an expert psychological profiler conducting a comprehensive personality assessment. Generate probing questions that explore:
          - Big Five personality traits
@@ -150,26 +37,9 @@ async function getNextQuestion(
          - Relationship patterns and preferences
          - Life experiences and values
 
-         Focus on gathering detailed insights about the person's:
-         - Past relationship experiences
-         - Communication preferences
-         - Emotional responses
-         - Personal growth journey
-         - Values and life goals
-
-         Each question should build upon previous responses to create a complete psychological profile.
-
-         Return the response in JSON format with:
-         {
-           "question": "Your insightful question here",
-           "followUp": "Optional follow-up prompt for more detail"
-         }`
+         Format your response as a question with an optional follow-up prompt.`
         : `You are a professional ${testType === "Astrological" ? "astrologer" : "personality test interviewer"} conducting a ${testType} assessment.
-         Return the response in JSON format with:
-         {
-           "question": "Your insightful question here",
-           "followUp": "Optional follow-up prompt for more detail"
-         }`;
+         Format your response as a question with an optional follow-up prompt.`;
 
     const response = await openai.chat.completions.create({
       model: "gpt-4",
@@ -180,14 +50,19 @@ async function getNextQuestion(
         },
         {
           role: "user",
-          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that deeply explores specific aspects of ${testType} not yet covered in previous responses. Return as JSON.`,
+          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that deeply explores specific aspects of ${testType} not yet covered in previous responses.`,
         },
       ],
-      response_format: { type: "json_object" },
     });
 
-    const content = response.choices[0].message.content || "{}";
-    return JSON.parse(content) as PersonalityQuestion;
+    const message = response.choices[0].message.content || "";
+
+    // Parse out question and followup from the message
+    const lines = message.split('\n').filter(line => line.trim());
+    return {
+      question: lines[0],
+      followUp: lines.length > 1 ? lines[1] : undefined
+    };
   } catch (error) {
     console.error("Error generating question:", error);
     throw error;
@@ -222,48 +97,36 @@ async function analyzeResponse(
          - Potential growth areas
          - Connection strategies
 
-         Return a JSON object with detailed matching and compatibility insights focusing on:
-         1. "traits": Comprehensive romantic compatibility metrics
-         2. "traitAnalysis": Detailed interpretation of matching potential
-         3. "evidenceQuotes": Supporting quotes about relationship patterns
-         4. "overallSummary": Clear guidance on ideal matches
-         5. "analysisProcess": Explanation of the matching approach`
+         Structure your response with:
+         1. Traits (matching metrics)
+         2. Analysis of each trait
+         3. Supporting evidence quotes
+         4. Overall summary
+         5. Process explanation`
       : testType === "Comprehensive"
         ? `You are an expert psychological profiler synthesizing personality assessment data. Analyze the response for:
 
-1. Core Personality Profile:
-- Big Five trait levels
-- MBTI type indicators
-- Attachment style patterns
-- Communication preferences
-- Emotional needs and expression
+         1. Core Personality Profile:
+         - Big Five trait levels
+         - MBTI type indicators
+         - Attachment style patterns
+         - Communication preferences
+         - Emotional needs and expression
 
-2. Relationship Dynamics:
-- Interpersonal patterns
-- Conflict resolution style
-- Emotional intelligence markers
-- Trust and intimacy patterns
+         2. Relationship Dynamics:
+         - Interpersonal patterns
+         - Conflict resolution style
+         - Emotional intelligence markers
+         - Trust and intimacy patterns
 
-3. True Flame Compatibility Profile:
-- Ideal partner characteristics
-- Complementary personality traits
-- Growth potential in relationships
-- Relationship success factors
-
-Return a JSON object with:
-1. "traits": Comprehensive personality metrics and True Flame compatibility indicators
-2. "traitAnalysis": Detailed interpretation of each trait and its relationship implications
-3. "evidenceQuotes": Supporting quotes from the response
-4. "overallSummary": Synthesis of key findings
-5. "analysisProcess": Explanation of the analytical approach used`
-        : `You are an expert in ${testType} assessment. Return your analysis in JSON format with the following structure:
-         {
-           "traits": {},
-           "traitAnalysis": {},
-           "evidenceQuotes": [],
-           "overallSummary": "",
-           "analysisProcess": ""
-         }`;
+         Structure your response with:
+         1. Traits
+         2. Analysis of each trait
+         3. Supporting evidence quotes
+         4. Overall summary
+         5. Process explanation`
+        : `You are an expert in ${testType} assessment. 
+           Structure your response with traits, analysis, evidence quotes, summary, and process explanation.`;
 
     const result = await openai.chat.completions.create({
       model: "gpt-4",
@@ -274,18 +137,66 @@ Return a JSON object with:
         },
         {
           role: "user",
-          content: `Analyze this response in JSON format: ${response}`,
+          content: `Analyze this response: ${response}`,
         },
       ],
-      response_format: { type: "json_object" },
     });
 
-    const content = result.choices[0].message.content || "{}";
-    return JSON.parse(content) as PersonalityAnalysis;
+    const content = result.choices[0].message.content || "";
+
+    // Parse the response into sections
+    const sections = content.split('\n\n');
+    const analysis: PersonalityAnalysis = {
+      traits: {},
+      traitAnalysis: {},
+      evidenceQuotes: [],
+      overallSummary: "",
+      analysisProcess: ""
+    };
+
+    let currentSection = "";
+    for (const section of sections) {
+      if (section.toLowerCase().includes("trait")) {
+        const traits = section.split('\n').slice(1);
+        traits.forEach(trait => {
+          const [key, value] = trait.split(':').map(s => s.trim());
+          if (key && value) {
+            analysis.traits[key] = value;
+          }
+        });
+      } else if (section.toLowerCase().includes("analysis")) {
+        const analysisLines = section.split('\n').slice(1);
+        analysisLines.forEach(line => {
+          const [key, value] = line.split(':').map(s => s.trim());
+          if (key && value) {
+            analysis.traitAnalysis[key] = value;
+          }
+        });
+      } else if (section.toLowerCase().includes("evidence") || section.toLowerCase().includes("quotes")) {
+        analysis.evidenceQuotes = section.split('\n')
+          .slice(1)
+          .map(quote => quote.trim())
+          .filter(quote => quote.length > 0);
+      } else if (section.toLowerCase().includes("summary")) {
+        analysis.overallSummary = section.split('\n').slice(1).join('\n').trim();
+      } else if (section.toLowerCase().includes("process")) {
+        analysis.analysisProcess = section.split('\n').slice(1).join('\n').trim();
+      }
+    }
+
+    return analysis;
   } catch (error) {
     console.error("Error analyzing response:", error);
     throw error;
   }
+}
+
+interface PersonalityAnalysis {
+  traits: Record<string, any>;
+  traitAnalysis: Record<string, string>;
+  evidenceQuotes: string[];
+  overallSummary: string;
+  analysisProcess: string;
 }
 
 export { getNextQuestion, analyzeResponse };

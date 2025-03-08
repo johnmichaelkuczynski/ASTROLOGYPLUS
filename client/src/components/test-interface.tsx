@@ -15,9 +15,9 @@ import { PlanetaryChart } from "./planetary-chart";
 type TestLength = "mini" | "short" | "medium" | "long";
 const questionCounts: Record<TestLength, number> = {
   mini: 1,
-  short: 10,
-  medium: 20,
-  long: 30,
+  short: 3,
+  medium: 3,
+  long: 3,
 };
 
 interface Question {
@@ -139,12 +139,22 @@ export default function TestInterface() {
 
       // Check if this was the last question
       if (testLength && newResponses.length >= questionCounts[testLength]) {
-        // Submit final results
+        // Get final comprehensive analysis
+        const finalAnalysis = await analyzeMutation.mutateAsync(
+          newResponses.map(r => r.response).join("\n\n")
+        );
+
+        // Submit final results with comprehensive analysis
         await submitMutation.mutateAsync({
           testType,
           length: testLength,
           responses: newResponses,
-          results: analysis.traits,
+          results: finalAnalysis.traits,
+          finalAnalysis: {
+            overallSummary: finalAnalysis.overallSummary,
+            traitAnalysis: finalAnalysis.traitAnalysis,
+            evidenceQuotes: finalAnalysis.evidenceQuotes
+          }
         });
         setIsCompleted(true);
       } else {
@@ -353,19 +363,19 @@ export default function TestInterface() {
             onClick={() => setTestLength("short")}
             className="w-full"
           >
-            Short (10 questions)
+            Short (3 questions)
           </Button>
           <Button
             onClick={() => setTestLength("medium")}
             className="w-full"
           >
-            Medium (20 questions)
+            Medium (3 questions)
           </Button>
           <Button
             onClick={() => setTestLength("long")}
             className="w-full"
           >
-            Long (30 questions)
+            Long (3 questions)
           </Button>
           <Button
             variant="outline"
@@ -386,9 +396,34 @@ export default function TestInterface() {
           <CardTitle>Test Completed!</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <p className="text-muted-foreground">
-            Your {testType} assessment has been completed and your results have been saved.
-          </p>
+          <div className="space-y-4">
+            <h3 className="text-lg font-medium">Final Assessment</h3>
+            <p className="text-muted-foreground">
+              {responses[responses.length - 1]?.aiAnalysis?.overallSummary}
+            </p>
+
+            <div className="mt-6">
+              <h3 className="text-lg font-medium mb-4">Key Insights</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {Object.entries(responses[responses.length - 1]?.aiAnalysis?.traitAnalysis || {}).map(([trait, analysis]) => (
+                  <div key={trait} className="space-y-2">
+                    <h4 className="font-medium">{trait}</h4>
+                    <p className="text-sm text-muted-foreground">{analysis}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-6">
+              <h3 className="text-lg font-medium mb-4">Supporting Evidence</h3>
+              <ul className="list-disc pl-4 space-y-2">
+                {(responses[responses.length - 1]?.aiAnalysis?.evidenceQuotes || []).map((quote, i) => (
+                  <li key={i} className="text-sm text-muted-foreground">"{quote}"</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
           <div className="flex flex-col gap-4">
             <Button
               onClick={() => setLocation("/")}

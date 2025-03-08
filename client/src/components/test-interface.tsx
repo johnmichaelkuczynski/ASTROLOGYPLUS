@@ -67,7 +67,7 @@ export default function TestInterface() {
 
   const { data: question, isLoading: isLoadingQuestion } = useQuery<Question>({
     queryKey: ["/api/test/question", testType, JSON.stringify(responses)],
-    enabled: testLength !== null && testType !== null,
+    enabled: testLength !== null && testType !== null && !isCompleted,
   });
 
   const analyzeMutation = useMutation({
@@ -132,11 +132,14 @@ export default function TestInterface() {
           },
         },
       ];
+
       setResponses(newResponses);
       setCurrentResponse("");
       setShowError(false);
 
-      if (newResponses.length >= questionCounts[testLength!]) {
+      // Check if this was the last question
+      if (testLength && newResponses.length >= questionCounts[testLength]) {
+        // Submit final results
         await submitMutation.mutateAsync({
           testType,
           length: testLength,
@@ -144,6 +147,12 @@ export default function TestInterface() {
           results: analysis.traits,
         });
         setIsCompleted(true);
+      } else {
+        // Show interim results toast
+        toast({
+          title: "Response Analyzed",
+          description: `Question ${newResponses.length} of ${questionCounts[testLength!]} completed`,
+        });
       }
     } catch (error) {
       // Error is handled by mutation error handler
@@ -158,7 +167,7 @@ export default function TestInterface() {
   };
 
   const formatPercentage = (value: number) => {
-    return Math.min(100, Math.max(0, value / 100)); 
+    return Math.min(100, Math.max(0, value * 100)); 
   };
 
   const renderAstrologicalResults = (results: any) => {
@@ -217,11 +226,6 @@ export default function TestInterface() {
             </div>
           </div>
         )}
-
-        <div className="space-y-2">
-          <h4 className="font-medium">Analysis Process</h4>
-          <p className="text-muted-foreground italic">{responses[responses.length - 1].aiAnalysis?.analysisProcess}</p>
-        </div>
       </div>
     );
   };
@@ -236,12 +240,12 @@ export default function TestInterface() {
         <div className="space-y-4">
           <h3 className="text-xl font-semibold flex items-center gap-2">
             <Heart className="text-primary" />
-            Your True Flame Profile
+            Interim True Flame Analysis
           </h3>
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
-                <CardTitle className="text-lg">Ideal Traits</CardTitle>
+                <CardTitle className="text-lg">Current Insights</CardTitle>
               </CardHeader>
               <CardContent>
                 <ul className="list-disc pl-4 space-y-2">
@@ -252,28 +256,6 @@ export default function TestInterface() {
                 </ul>
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Complementary Qualities</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ul className="list-disc pl-4 space-y-2">
-                  {Array.isArray(trueFlamePotential.complementaryQualities) &&
-                    trueFlamePotential.complementaryQualities.map((quality: string, i: number) => (
-                      <li key={i}>{quality}</li>
-                    ))}
-                </ul>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <h3 className="text-xl font-semibold flex items-center gap-2">
-            <Sparkles className="text-primary" />
-            Growth & Compatibility
-          </h3>
-          <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Growth Areas</CardTitle>
@@ -287,53 +269,19 @@ export default function TestInterface() {
                 </ul>
               </CardContent>
             </Card>
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-lg">Relationship Dynamics</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="font-medium mb-2">Strengths</h4>
-                    <ul className="list-disc pl-4 space-y-1">
-                      {Array.isArray(relationshipDynamics?.strengths) &&
-                        relationshipDynamics.strengths.map((strength: string, i: number) => (
-                          <li key={i}>{strength}</li>
-                        ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-2">Growth Opportunities</h4>
-                    <ul className="list-disc pl-4 space-y-1">
-                      {Array.isArray(relationshipDynamics?.growthOpportunities) &&
-                        relationshipDynamics.growthOpportunities.map((opportunity: string, i: number) => (
-                          <li key={i}>{opportunity}</li>
-                        ))}
-                    </ul>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
           </div>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Compatibility Reasoning</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">{trueFlamePotential.compatibilityReasoning}</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-lg">Match Description</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground">{trueFlamePotential.matchDescription}</p>
-          </CardContent>
-        </Card>
+        {relationshipDynamics && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">Current Understanding</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-muted-foreground">{trueFlamePotential.matchDescription}</p>
+            </CardContent>
+          </Card>
+        )}
       </div>
     );
   };
@@ -346,7 +294,6 @@ export default function TestInterface() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            
             <Button
               key="True Flame"
               onClick={() => setTestType("True Flame")}
@@ -470,7 +417,7 @@ export default function TestInterface() {
     );
   }
 
-  const progress = testLength ? formatPercentage((responses.length / questionCounts[testLength]) * 100) : 0;
+  const progress = testLength ? (responses.length / questionCounts[testLength]) : 0;
 
   return (
     <>
@@ -479,7 +426,12 @@ export default function TestInterface() {
           <CardTitle>{testType} Assessment</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
-          <Progress value={progress} />
+          <div className="space-y-2">
+            <Progress value={formatPercentage(progress)} />
+            <p className="text-sm text-muted-foreground text-center">
+              Question {responses.length + 1} of {questionCounts[testLength!]}
+            </p>
+          </div>
 
           {isLoadingQuestion ? (
             <div className="flex justify-center p-8">
@@ -504,13 +456,18 @@ export default function TestInterface() {
 
               {responses.length > 0 && (
                 <div className="mt-6">
-                  <h3 className="text-lg font-medium mb-4">Latest Insights</h3>
-                  {testType === "True Flame" && responses[responses.length - 1].aiAnalysis?.traits && (
+                  <h3 className="text-lg font-medium mb-4">Current Analysis</h3>
+                  {testType === "True Flame" && responses[responses.length - 1]?.aiAnalysis?.traits && (
                     renderTrueFlameResults(responses[responses.length - 1].aiAnalysis.traits)
                   )}
-                  {testType === "Astrological" && responses[responses.length - 1].aiAnalysis?.traits && (
+                  {testType === "Astrological" && responses[responses.length - 1]?.aiAnalysis?.traits && (
                     renderAstrologicalResults(responses[responses.length - 1].aiAnalysis.traits)
                   )}
+                  <div className="mt-4">
+                    <p className="text-sm text-muted-foreground">
+                      {responses[responses.length - 1]?.aiAnalysis?.overallSummary || "Analyzing your responses..."}
+                    </p>
+                  </div>
                 </div>
               )}
 

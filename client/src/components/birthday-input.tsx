@@ -10,23 +10,31 @@ import { cn } from "@/lib/utils";
 import { format } from "date-fns";
 import { Calendar as CalendarIcon } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
 export default function BirthdayInput() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [date, setDate] = useState<Date | undefined>(
     user?.birthday ? new Date(user.birthday) : undefined
   );
 
   const updateBirthdayMutation = useMutation({
     mutationFn: async (birthday: string) => {
-      const res = await apiRequest("POST", "/api/user/birthday", { birthday });
+      const res = await apiRequest("POST", "/api/user/birthday", { 
+        birthday: birthday 
+      });
+      if (!res.ok) {
+        const error = await res.text();
+        throw new Error(error);
+      }
       return res.json();
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/user"] });
       toast({
         title: "Birthday Updated",
         description: "Your astrological profile will be updated accordingly.",

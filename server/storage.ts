@@ -9,6 +9,7 @@ export interface IStorage {
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  updateUser(userId: number, updates: Partial<User>): Promise<User>;
   saveTestResult(result: InsertTestResult): Promise<TestResult>;
   getTestResults(userId: number): Promise<TestResult[]>;
   updateEmailPreferences(
@@ -133,6 +134,22 @@ export class MemStorage implements IStorage {
         this.resetTokens.delete(token);
       }
     }
+  }
+
+  async updateUser(userId: number, updates: Partial<User>): Promise<User> {
+    const user = await this.getUser(userId);
+    if (!user) throw new Error("User not found");
+
+    const updatedUser: User = {
+      ...user,
+      ...updates,
+      birthday: updates.birthday ?? user.birthday ?? null,
+      emailPreferences: updates.emailPreferences ?? user.emailPreferences ?? null,
+      astrologicalInfo: updates.astrologicalInfo ?? user.astrologicalInfo ?? null,
+    };
+
+    this.users.set(userId, updatedUser);
+    return updatedUser;
   }
 }
 

@@ -19,6 +19,28 @@ async function hashPassword(password: string) {
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
 
+  // Add birthday update endpoint
+  app.post("/api/user/birthday", async (req, res) => {
+    if (!req.isAuthenticated()) return res.sendStatus(401);
+
+    const { birthday } = req.body;
+    if (!birthday) {
+      return res.status(400).json({ message: "Birthday is required" });
+    }
+
+    try {
+      const user = await storage.getUser(req.user.id);
+      if (!user) return res.sendStatus(404);
+
+      user.birthday = birthday;
+      const updatedUser = await storage.updateUser(user.id, { birthday });
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Failed to update birthday:", error);
+      res.status(500).json({ message: "Failed to update birthday" });
+    }
+  });
+
   // Add forgot password endpoint
   app.post("/api/forgot-password", async (req, res) => {
     const { username } = req.body;
@@ -114,7 +136,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(analysis);
     } catch (error) {
       console.error("Analysis error:", error);
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to analyze response",
         message: error instanceof Error ? error.message : "Unknown error"
       });

@@ -15,8 +15,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       JSON.parse(req.query.responses as string) : [];
     const testType = req.query.testType as TestType;
 
-    const question = await getNextQuestion(previousResponses, testType);
-    res.json(question);
+    try {
+      const question = await getNextQuestion(previousResponses, testType);
+      res.json(question);
+    } catch (error) {
+      console.error("Error getting question:", error);
+      res.status(500).json({ message: "Failed to get question" });
+    }
   });
 
   app.post("/api/test/analyze", async (req, res) => {
@@ -28,31 +33,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(analysis);
     } catch (error) {
       console.error("Analysis error:", error);
-      res.status(500).json({
-        error: "Failed to analyze response",
-        message: error instanceof Error ? error.message : "Unknown error"
-      });
+      res.status(500).json({ error: "Failed to analyze response" });
     }
   });
 
   app.post("/api/test/submit", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
-    const result = insertTestResultSchema.parse({
-      ...req.body,
-      userId: req.user.id,
-      completedAt: new Date().toISOString(),
-    });
+    try {
+      const result = insertTestResultSchema.parse({
+        ...req.body,
+        userId: req.user.id,
+        completedAt: new Date().toISOString(),
+      });
 
-    const savedResult = await storage.saveTestResult(result);
-    res.json(savedResult);
+      const savedResult = await storage.saveTestResult(result);
+      res.json(savedResult);
+    } catch (error) {
+      console.error("Submit error:", error);
+      res.status(500).json({ error: "Failed to submit test" });
+    }
   });
 
   app.get("/api/test/results", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
-    const results = await storage.getTestResults(req.user.id);
-    res.json(results);
+    try {
+      const results = await storage.getTestResults(req.user.id);
+      res.json(results);
+    } catch (error) {
+      console.error("Results error:", error);
+      res.status(500).json({ error: "Failed to fetch results" });
+    }
   });
 
   const httpServer = createServer(app);

@@ -116,8 +116,20 @@ async function getNextQuestion(
          - Personal growth journey
          - Values and life goals
 
-         Each question should build upon previous responses to create a complete psychological profile.`
-      : `You are a professional ${testType === "Astrological" ? "astrologer" : "personality test interviewer"} conducting a ${testType} assessment.`;
+         Each question should build upon previous responses to create a complete psychological profile.
+
+         Return the response in JSON format with:
+         {
+           "question": "Your insightful question here",
+           "followUp": "Optional follow-up prompt for more detail"
+         }`
+      : `You are a professional ${testType === "Astrological" ? "astrologer" : "personality test interviewer"} conducting a ${testType} assessment.
+
+         Return the response in JSON format with:
+         {
+           "question": "Your insightful question here",
+           "followUp": "Optional follow-up prompt for more detail"
+         }`;
 
     const response = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -128,7 +140,7 @@ async function getNextQuestion(
         },
         {
           role: "user",
-          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that deeply explores specific aspects of ${testType} not yet covered in previous responses.`,
+          content: `Previous responses: ${JSON.stringify(previousResponses)}. Generate a new unique question that deeply explores specific aspects of ${testType} not yet covered in previous responses. Return as JSON.`,
         },
       ],
       response_format: { type: "json_object" },
@@ -175,7 +187,14 @@ Return a JSON object with:
 3. "evidenceQuotes": Supporting quotes from the response
 4. "overallSummary": Synthesis of key findings
 5. "analysisProcess": Explanation of the analytical approach used`
-      : `You are an expert in ${testType} assessment. Return JSON format analysis with traits, evidenceQuotes, traitAnalysis, and overallSummary.`;
+      : `You are an expert in ${testType} assessment. Return your analysis in JSON format with the following structure:
+         {
+           "traits": {},
+           "traitAnalysis": {},
+           "evidenceQuotes": [],
+           "overallSummary": "",
+           "analysisProcess": ""
+         }`;
 
     const result = await openai.chat.completions.create({
       model: "gpt-4o",
@@ -186,7 +205,7 @@ Return a JSON object with:
         },
         {
           role: "user",
-          content: response,
+          content: `Analyze this response in JSON format: ${response}`,
         },
       ],
       response_format: { type: "json_object" },

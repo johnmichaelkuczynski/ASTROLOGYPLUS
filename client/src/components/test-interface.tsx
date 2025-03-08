@@ -28,7 +28,8 @@ const testTypes: TestType[] = [
   "Holland Code",
   "CPI",
   "Clifton Strengths",
-  "Temperament Theory"
+  "Temperament Theory",
+  "Astrological"
 ];
 
 export default function TestInterface() {
@@ -61,7 +62,7 @@ export default function TestInterface() {
       setShowError(true);
       toast({
         title: "Analysis Failed",
-        description: "There was a problem analyzing your response. You can try again.",
+        description: error.message,
         variant: "destructive",
       });
     }
@@ -110,7 +111,7 @@ export default function TestInterface() {
       setCurrentResponse("");
       setShowError(false);
 
-      if (newResponses.length >= questionCounts[testLength]) {
+      if (newResponses.length >= questionCounts[testLength!]) {
         await submitMutation.mutateAsync({
           testType,
           length: testLength,

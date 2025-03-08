@@ -521,15 +521,14 @@ export default function TestInterface() {
                 >
                   {analyzeMutation.isPending || submitMutation.isPending
                     ? "Processing..."
-                    : responses.length === questionCounts[testLength!] - 1
-                      ? "Complete Test"
-                      : "Next Question"}
+                    : "Submit"}
                 </Button>
               </div>
             </>
           )}
         </CardContent>
       </Card>
+
       <AlertDialog open={showError} onOpenChange={setShowError}>
         <AlertDialogContent>
           <AlertDialogHeader>

@@ -394,6 +394,16 @@ export default function TestInterface() {
               </Button>
             ))}
           </div>
+          <div className="flex justify-between mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setLocation("/")}
+              className="w-auto"
+            >
+              <Home className="w-4 h-4 mr-2" />
+              Back to Main Menu
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
@@ -443,13 +453,16 @@ export default function TestInterface() {
           >
             Comprehensive Test (50 questions)
           </Button>
-          <Button
-            variant="outline"
-            onClick={() => setTestType(null)}
-            className="w-full"
-          >
-            Back to Test Selection
-          </Button>
+          <div className="flex justify-between mt-4">
+            <Button
+              variant="outline"
+              onClick={() => setTestType(null)}
+              className="w-auto"
+            >
+              <Home className="w-4 h-4 mr-2" />
+              Back to Test Selection
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
@@ -572,11 +585,13 @@ export default function TestInterface() {
                 </div>
               )}
 
-              <div className="flex justify-between">
+              <div className="flex justify-between mt-4">
                 <Button
                   variant="outline"
                   onClick={() => setTestLength(null)}
+                  className="w-auto"
                 >
+                  <Home className="w-4 h-4 mr-2" />
                   Change Length
                 </Button>
                 <Button

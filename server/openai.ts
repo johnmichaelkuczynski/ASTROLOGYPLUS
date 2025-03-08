@@ -124,50 +124,48 @@ async function analyzeResponse(
 ): Promise<PersonalityAnalysis> {
   try {
     const systemPrompt = testType === "True Flame"
-      ? `You are an expert matchmaker analyzing someone's romantic compatibility profile. 
-         Based on their response, determine:
+      ? `You are an expert matchmaker helping people find their true romantic match. 
+         Based on their response, provide detailed insights about:
 
-         1. Attraction Style:
-         - What initially attracts them (physical and personality traits)
-         - Their intimacy needs and love language
-         - How they express affection
+         1. Romantic Compatibility Profile:
+         - Their attraction patterns and preferences
+         - Their emotional needs and love language
+         - Their relationship style and approach to intimacy
+         - Their ideal match characteristics and deal-breakers
 
-         2. Ideal Partner Profile:
-         - Essential qualities they need in a partner
-         - Types of personalities they're most compatible with
-         - Relationship dynamics that would work best for them
-
-         3. Practical Matching Guidance:
+         2. Matching Recommendations:
+         - Specific personality types they would match well with
          - Where they're most likely to find compatible partners
          - How to recognize potential matches
-         - Strategies for building connection
+         - Connection strategies for building relationships
 
          Return your analysis in this exact JSON format:
          {
            "traits": {
              "trueFlamePotential": {
                "romanticStyle": {
-                 "attractionTriggers": ["trait1", "trait2"],
-                 "intimacyNeeds": ["need1", "need2"],
-                 "expressionStyle": "description"
+                 "attractionTriggers": ["specific traits that attract them"],
+                 "intimacyNeeds": ["emotional and intimate connection needs"],
+                 "expressionStyle": "how they express love and affection"
                },
                "idealPartnerTraits": {
-                 "essential": ["trait1", "trait2"],
-                 "bestMatches": ["match1", "match2"]
+                 "essential": ["must-have qualities in a partner"],
+                 "bestMatches": ["specific personality types they match with"]
                },
                "matchingGuidance": {
-                 "whereToFind": ["place1", "place2"],
-                 "connectionStrategies": ["strategy1", "strategy2"]
+                 "whereToFind": ["specific places or contexts to meet matches"],
+                 "connectionStrategies": ["how to build connection with matches"]
                }
              }
            },
            "traitAnalysis": {
-             "trait1": "detailed analysis of trait1",
-             "trait2": "detailed analysis of trait2"
+             "romanticStyle": "detailed analysis of their romantic approach",
+             "partnerPreferences": "analysis of their ideal match preferences",
+             "connectionPotential": "insights about their relationship potential"
            },
-           "evidenceQuotes": ["relevant quote 1", "relevant quote 2"],
-           "overallSummary": "comprehensive matching summary",
-           "analysisProcess": "explanation of analysis method"
+           "evidenceQuotes": ["relevant quotes about their romantic patterns"],
+           "overallSummary": "comprehensive romantic compatibility summary",
+           "analysisProcess": "explanation of the matching analysis approach"
          }`
       : `You are an expert ${testType} assessment professional.
          Analyze the response for core ${testType} traits and provide your analysis in this exact JSON format:

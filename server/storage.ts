@@ -35,7 +35,7 @@ export class MemStorage implements IStorage {
     this.resetTokens = new Map();
     this.currentId = 1;
     this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000,
+      checkPeriod: 86400000, // 24 hours
     });
   }
 
@@ -52,13 +52,16 @@ export class MemStorage implements IStorage {
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId++;
     const user: User = {
-      ...insertUser,
       id,
-      emailPreferences: {
+      username: insertUser.username,
+      password: insertUser.password,
+      birthday: insertUser.birthday ?? null,
+      emailPreferences: insertUser.emailPreferences ?? {
         immediate: true,
         daily: false,
         weekly: false,
       },
+      astrologicalInfo: insertUser.astrologicalInfo ?? null
     };
     this.users.set(id, user);
     return user;
@@ -67,16 +70,13 @@ export class MemStorage implements IStorage {
   async saveTestResult(result: InsertTestResult): Promise<TestResult> {
     const id = this.currentId++;
     const testResult: TestResult = {
-      ...result,
       id,
-      results: result.results || {
-        openness: 0.5,
-        conscientiousness: 0.5,
-        extraversion: 0.5,
-        agreeableness: 0.5,
-        neuroticism: 0.5,
-      },
-      responses: result.responses || [],
+      userId: result.userId,
+      testType: result.testType,
+      length: result.length,
+      results: result.results ?? {},
+      responses: result.responses ?? [],
+      completedAt: result.completedAt
     };
 
     const userResults = this.testResults.get(result.userId) || [];
@@ -129,7 +129,7 @@ export class MemStorage implements IStorage {
   }
 
   async clearResetToken(username: string): Promise<void> {
-    for (const [token, data] of this.resetTokens.entries()) {
+    for (const [token, data] of this.resetTokens) {
       if (data.username === username) {
         this.resetTokens.delete(token);
       }
@@ -143,9 +143,9 @@ export class MemStorage implements IStorage {
     const updatedUser: User = {
       ...user,
       ...updates,
-      birthday: updates.birthday ?? user.birthday ?? null,
-      emailPreferences: updates.emailPreferences ?? user.emailPreferences ?? null,
-      astrologicalInfo: updates.astrologicalInfo ?? user.astrologicalInfo ?? null,
+      birthday: updates.birthday ?? user.birthday,
+      emailPreferences: updates.emailPreferences ?? user.emailPreferences,
+      astrologicalInfo: updates.astrologicalInfo ?? user.astrologicalInfo,
     };
 
     this.users.set(userId, updatedUser);

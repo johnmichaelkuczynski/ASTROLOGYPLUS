@@ -14,38 +14,6 @@ type PersonalityQuestion = {
 };
 
 type PersonalityResults = {
-  // Big Five results (all scores 0-1)
-  openness?: number;
-  conscientiousness?: number;
-  extraversion?: number;
-  agreeableness?: number;
-  neuroticism?: number;
-  // MBTI results
-  mindEnergy?: "E" | "I";
-  informationProcessing?: "S" | "N";
-  decisionMaking?: "T" | "F";
-  lifestyle?: "J" | "P";
-  // Enneagram results (type: 1-9, wing: adjacent type)
-  type?: number;
-  wing?: number;
-  // DISC results (all scores 0-1)
-  dominance?: number;
-  influence?: number;
-  steadiness?: number;
-  // Holland Code results (all scores 0-1)
-  realistic?: number;
-  investigative?: number;
-  artistic?: number;
-  social?: number;
-  enterprising?: number;
-  conventional?: number;
-  // CPI results (all scores 0-1)
-  scales?: Record<string, number>;
-  // Clifton Strengths results (top 5 strengths)
-  strengths?: string[];
-  // Temperament Theory results
-  temperament?: "Sanguine" | "Choleric" | "Melancholic" | "Phlegmatic";
-  //Astrological additions
   zodiacSign?: string;
   sunSign?: string;
   moonSign?: string;
@@ -56,110 +24,11 @@ type PersonalityResults = {
 
 type PersonalityAnalysis = {
   traits: PersonalityResults;
-  explanation: string;
   traitAnalysis: Record<string, string>;
   evidenceQuotes: string[];
   overallSummary: string;
-  analysisProcess?: string; // Added analysisProcess field
+  analysisProcess?: string;
 };
-
-function normalizeScore(score: number | string | undefined): number {
-  if (score === undefined) return 0;
-  if (typeof score === 'string') {
-    // Try to parse percentage strings like "75%" or "75"
-    const numValue = parseFloat(score.replace('%', ''));
-    if (isNaN(numValue)) return 0;
-    score = numValue;
-  }
-  // If score is already between 0 and 1, return it
-  if (score >= 0 && score <= 1) return score;
-  // Otherwise, assume it's a percentage and convert to decimal
-  return Math.max(0, Math.min(1, score / 100));
-}
-
-function normalizeTraits(traits: PersonalityResults, testType: TestType): PersonalityResults {
-  if (!traits) return {};
-
-  switch (testType) {
-    case "Big Five":
-      return {
-        openness: normalizeScore(traits.openness),
-        conscientiousness: normalizeScore(traits.conscientiousness),
-        extraversion: normalizeScore(traits.extraversion),
-        agreeableness: normalizeScore(traits.agreeableness),
-        neuroticism: normalizeScore(traits.neuroticism),
-      };
-    case "DISC":
-      return {
-        dominance: normalizeScore(traits.dominance),
-        influence: normalizeScore(traits.influence),
-        steadiness: normalizeScore(traits.steadiness),
-        conscientiousness: normalizeScore(traits.conscientiousness),
-      };
-    case "Holland Code":
-      return {
-        realistic: normalizeScore(traits.realistic),
-        investigative: normalizeScore(traits.investigative),
-        artistic: normalizeScore(traits.artistic),
-        social: normalizeScore(traits.social),
-        enterprising: normalizeScore(traits.enterprising),
-        conventional: normalizeScore(traits.conventional),
-      };
-    case "16PF":
-      if (traits.scales) {
-        const normalizedScales: Record<string, number> = {};
-        Object.entries(traits.scales).forEach(([key, value]) => {
-          normalizedScales[key] = normalizeScore(value);
-        });
-        return { scales: normalizedScales };
-      }
-      return { scales: {} };
-    case "CPI":
-      if (traits.scales) {
-        const normalizedScales: Record<string, number> = {};
-        Object.entries(traits.scales).forEach(([key, value]) => {
-          normalizedScales[key] = normalizeScore(value);
-        });
-        return { scales: normalizedScales };
-      }
-      return { scales: {} };
-    case "Enneagram":
-      return {
-        type: Math.max(1, Math.min(9, Math.round(Number(traits.type) || 1))),
-        wing: Math.max(1, Math.min(9, Math.round(Number(traits.wing) || 1))),
-      };
-    case "MBTI":
-      return {
-        mindEnergy: traits.mindEnergy || "E",
-        informationProcessing: traits.informationProcessing || "S",
-        decisionMaking: traits.decisionMaking || "T",
-        lifestyle: traits.lifestyle || "J",
-      };
-    case "Clifton Strengths":
-      return {
-        strengths: traits.strengths?.slice(0, 5) || [],
-      };
-    case "Temperament Theory":
-      return {
-        temperament: traits.temperament || "Sanguine",
-      };
-    case "Astrological":
-      return {
-        zodiacSign: traits.zodiacSign,
-        sunSign: traits.sunSign,
-        moonSign: traits.moonSign,
-        ascendant: traits.ascendant,
-        elementalInfluences: traits.elementalInfluences || {
-          fire: "", earth: "", air: "", water: ""
-        },
-        relationships: traits.relationships || {
-          romantic: "", friendship: "", professional: ""
-        }
-      };
-    default:
-      return traits;
-  }
-}
 
 async function getNextQuestion(
   previousResponses: Array<{ question: string; response: string }>,
@@ -184,12 +53,7 @@ Test-specific guidelines for Astrological assessment:
 - Look into how elemental balances affect their decision-making
 - Consider the role of zodiac compatibility in their relationships
 - Explore how retrograde periods affect their life experiences
-` : testType === "Big Five" ? `
-- For Openness: Ask about creativity, intellectual curiosity, and openness to new experiences
-- For Conscientiousness: Explore organization, responsibility, and goal-oriented behavior
-- For Extraversion: Investigate social interaction preferences and energy sources
-- For Agreeableness: Examine empathy, cooperation, and interpersonal relationships
-- For Neuroticism: Look into emotional stability and stress response patterns` : ""}
+` : ""}
 
 Return response in JSON format with the following structure:
 {
@@ -209,9 +73,7 @@ Return response in JSON format with the following structure:
     return JSON.parse(content) as PersonalityQuestion;
   } catch (error) {
     console.error("Error generating question:", error);
-    return {
-      question: "Could you tell me about how you typically handle new situations?",
-    };
+    throw error;
   }
 }
 
@@ -220,13 +82,12 @@ async function analyzeResponse(
   testType: TestType,
 ): Promise<PersonalityAnalysis> {
   try {
-    const result = await Promise.race([
-      openai.chat.completions.create({
-        model: "gpt-4o",
-        messages: [
-          {
-            role: "system",
-            content: `${testType === "Astrological" ? `You are an expert astrologer with deep knowledge of traditional astrological principles. Analyze the response using proper astrological terminology and concepts, providing rich and detailed interpretations.
+    const result = await openai.chat.completions.create({
+      model: "gpt-4o",
+      messages: [
+        {
+          role: "system",
+          content: `${testType === "Astrological" ? `You are an expert astrologer with deep knowledge of traditional astrological principles. Analyze the response using proper astrological terminology and concepts, providing rich and detailed interpretations.
 
 Key areas to analyze in depth:
 1. Zodiac Signs Analysis:
@@ -271,8 +132,13 @@ Key areas to analyze in depth:
 - Traditional planetary hours and elections
 - Fixed star alignments and their ancient meanings
 
-Maintain a purely traditional astrological tone throughout the analysis, focusing on cosmic patterns and celestial influences. Integrate ancient wisdom with the native's chart placements.
-IMPORTANT: For astrological readings, provide qualitative descriptions instead of numerical values, and include a mystical description of the analysis process:
+IMPORTANT: For astrological readings, follow these requirements:
+1. In "evidenceQuotes": Include ONLY direct quotes from the user's response that support your interpretation
+2. In "traits": Provide qualitative descriptions of planetary influences
+3. In "analysisProcess": Describe the mystical process of chart interpretation
+4. In "traitAnalysis": Provide detailed astrological interpretations
+
+Example format:
 {
   "traits": {
     "zodiacSign": "Leo",
@@ -291,39 +157,27 @@ IMPORTANT: For astrological readings, provide qualitative descriptions instead o
       "professional": "Saturn's position supports leadership roles"
     }
   },
-  "analysisProcess": "This celestial reading draws upon the ancient wisdom of traditional astrology, carefully examining the dance of planets across your natal chart. Through meditation on the sacred geometries formed by planetary aspects and contemplation of the cosmic energies flowing through each house, we reveal the divine patterns that shape your path. The interpretation emerges from studying the mystical resonance between celestial bodies, their positions at the time of your query, and their eternal influence on your spiritual journey."
-}` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.
-
-Return a JSON object with:
-{
-  "traits": {
-    // Scores as specified above for this test type
-  },
-  "traitAnalysis": {
-    // Detailed analysis for each trait
-  },
   "evidenceQuotes": [
-    // Supporting quotes from the response
+    "Quote 1 from user response",
+    "Quote 2 from user response"
   ],
-  "overallSummary": "Brief overall summary",
-  "analysisProcess": "Description of how the reading was derived"
-}`,
-          },
-          {
-            role: "user",
-            content: response,
-          },
-        ],
-        response_format: { type: "json_object" },
-      }),
-      new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("Analysis timed out after 30 seconds")), 30000)
-      )
-    ]);
+  "traitAnalysis": {
+    "key1": "Detailed astrological interpretation 1",
+    "key2": "Detailed astrological interpretation 2"
+  },
+  "analysisProcess": "This celestial reading draws upon the ancient wisdom of traditional astrology, carefully examining the dance of planets across your natal chart. Through meditation on the sacred geometries formed by planetary aspects and contemplation of the cosmic energies flowing through each house, we reveal the divine patterns that shape your path. The interpretation emerges from studying the mystical resonance between celestial bodies, their positions at the time of your query, and their eternal influence on your spiritual journey."
+}` : `You are an expert in ${testType} personality assessment with years of clinical experience.`} Your task is to provide an in-depth, detailed analysis that is specific to this test type and backed by concrete evidence from the response.`,
+        },
+        {
+          role: "user",
+          content: response,
+        },
+      ],
+      response_format: { type: "json_object" },
+    });
 
     const content = result.choices[0].message.content || "{}";
     const analysis = JSON.parse(content) as PersonalityAnalysis;
-    analysis.traits = normalizeTraits(analysis.traits, testType);
     return analysis;
   } catch (error) {
     console.error("Error analyzing response:", error);

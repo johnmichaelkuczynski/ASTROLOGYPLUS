@@ -20,6 +20,26 @@ const questionCounts: Record<TestLength, number> = {
   long: 30,
 };
 
+interface Question {
+  question: string;
+  followUp?: string;
+}
+
+interface AIAnalysis {
+  traitAnalysis: Record<string, string>;
+  evidenceQuotes: string[];
+  overallSummary: string;
+  explanation: string;
+  analysisProcess: string;
+  traits?: any;
+}
+
+interface Response {
+  question: string;
+  response: string;
+  aiAnalysis?: AIAnalysis;
+}
+
 const testTypes: TestType[] = [
   "True Flame",
   "Comprehensive",
@@ -39,13 +59,13 @@ export default function TestInterface() {
   const [, setLocation] = useLocation();
   const [testType, setTestType] = useState<TestType | null>(null);
   const [testLength, setTestLength] = useState<TestLength | null>(null);
-  const [responses, setResponses] = useState<Array<{ question: string; response: string; aiAnalysis?: {traitAnalysis: any; evidenceQuotes: any; overallSummary: any; explanation: any; analysisProcess: string}; }>>([]);
+  const [responses, setResponses] = useState<Response[]>([]);
   const [currentResponse, setCurrentResponse] = useState("");
   const [isCompleted, setIsCompleted] = useState(false);
   const [showError, setShowError] = useState(false);
   const { toast } = useToast();
 
-  const { data: question, isLoading: isLoadingQuestion } = useQuery({
+  const { data: question, isLoading: isLoadingQuestion } = useQuery<Question>({
     queryKey: ["/api/test/question", testType, JSON.stringify(responses)],
     enabled: testLength !== null && testType !== null,
   });
@@ -107,7 +127,8 @@ export default function TestInterface() {
             evidenceQuotes: analysis.evidenceQuotes,
             overallSummary: analysis.overallSummary,
             explanation: analysis.explanation,
-            analysisProcess: analysis.analysisProcess, 
+            analysisProcess: analysis.analysisProcess,
+            traits: analysis.traits,
           },
         },
       ];
@@ -125,7 +146,7 @@ export default function TestInterface() {
         setIsCompleted(true);
       }
     } catch (error) {
-      
+      // Error is handled by mutation error handler
     }
   };
 

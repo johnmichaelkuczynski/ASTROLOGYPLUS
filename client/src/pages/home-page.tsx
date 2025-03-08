@@ -19,77 +19,89 @@ import BirthdayInput from "@/components/birthday-input";
 
 function formatTestResult(result: TestResult) {
   const { results } = result;
+  if (!results) return [];
+
   const entries: [string, string | number][] = [];
 
-  if ("openness" in results) {
-    entries.push(
-      ["Openness", Math.round(results.openness! * 100)],
-      ["Conscientiousness", Math.round(results.conscientiousness! * 100)],
-      ["Extraversion", Math.round(results.extraversion! * 100)],
-      ["Agreeableness", Math.round(results.agreeableness! * 100)],
-      ["Neuroticism", Math.round(results.neuroticism! * 100)]
-    );
-  } else if ("dominance" in results) {
-    entries.push(
-      ["Dominance", Math.round(results.dominance! * 100)],
-      ["Influence", Math.round(results.influence! * 100)],
-      ["Steadiness", Math.round(results.steadiness! * 100)],
-      ["Conscientiousness", Math.round(results.conscientiousness! * 100)]
-    );
-  } else if ("realistic" in results) {
-    entries.push(
-      ["Realistic", Math.round(results.realistic! * 100)],
-      ["Investigative", Math.round(results.investigative! * 100)],
-      ["Artistic", Math.round(results.artistic! * 100)],
-      ["Social", Math.round(results.social! * 100)],
-      ["Enterprising", Math.round(results.enterprising! * 100)],
-      ["Conventional", Math.round(results.conventional! * 100)]
-    );
-  } else if ("zodiacSign" in results) {
-    entries.push(
-      ["Zodiac Sign", results.zodiacSign!],
-      ["Sun Sign", results.sunSign!],
-      ["Moon Sign", results.moonSign!],
-      ["Ascendant", results.ascendant!]
-    );
+  if (typeof results === 'object') {
+    if ('openness' in results && results.openness != null) {
+      entries.push(
+        ["Openness", Math.round(results.openness * 100)],
+        ["Conscientiousness", Math.round(results.conscientiousness ?? 0 * 100)],
+        ["Extraversion", Math.round(results.extraversion ?? 0 * 100)],
+        ["Agreeableness", Math.round(results.agreeableness ?? 0 * 100)],
+        ["Neuroticism", Math.round(results.neuroticism ?? 0 * 100)]
+      );
+    } else if ('dominance' in results && results.dominance != null) {
+      entries.push(
+        ["Dominance", Math.round(results.dominance * 100)],
+        ["Influence", Math.round(results.influence ?? 0 * 100)],
+        ["Steadiness", Math.round(results.steadiness ?? 0 * 100)],
+        ["Conscientiousness", Math.round(results.conscientiousness ?? 0 * 100)]
+      );
+    } else if ('realistic' in results && results.realistic != null) {
+      entries.push(
+        ["Realistic", Math.round(results.realistic * 100)],
+        ["Investigative", Math.round(results.investigative ?? 0 * 100)],
+        ["Artistic", Math.round(results.artistic ?? 0 * 100)],
+        ["Social", Math.round(results.social ?? 0 * 100)],
+        ["Enterprising", Math.round(results.enterprising ?? 0 * 100)],
+        ["Conventional", Math.round(results.conventional ?? 0 * 100)]
+      );
+    } else if ('zodiacSign' in results && results.zodiacSign) {
+      entries.push(
+        ["Zodiac Sign", results.zodiacSign],
+        ["Sun Sign", results.sunSign || 'Unknown'],
+        ["Moon Sign", results.moonSign || 'Unknown'],
+        ["Ascendant", results.ascendant || 'Unknown']
+      );
 
-    if (results.compatibility) {
-      Object.entries(results.compatibility).forEach(([sign, score]) => {
-        entries.push([`Compatibility with ${sign}`, `${Math.round(score * 100)}%`]);
-      });
-    }
+      if (results.compatibility) {
+        Object.entries(results.compatibility).forEach(([sign, score]) => {
+          if (score != null) {
+            entries.push([`Compatibility with ${sign}`, `${Math.round(score * 100)}%`]);
+          }
+        });
+      }
 
-    if (results.elementalBalance) {
-      Object.entries(results.elementalBalance).forEach(([element, score]) => {
-        entries.push([`${element} Energy`, `${Math.round(score * 100)}%`]);
+      if (results.elementalBalance) {
+        Object.entries(results.elementalBalance).forEach(([element, score]) => {
+          if (score != null) {
+            entries.push([`${element} Energy`, `${Math.round(score * 100)}%`]);
+          }
+        });
+      }
+    } else if ('factors' in results && results.factors) {
+      Object.entries(results.factors).forEach(([factor, score]) => {
+        if (score != null) {
+          entries.push([factor, Math.round(score * 100)]);
+        }
       });
+    } else if ('scales' in results && results.scales) {
+      Object.entries(results.scales).forEach(([scale, score]) => {
+        if (score != null) {
+          entries.push([scale, Math.round(score * 100)]);
+        }
+      });
+    } else if ('type' in results && results.type) {
+      entries.push(
+        ["Type", results.type],
+        ["Wing", results.wing || 'Unknown']
+      );
+    } else if ('mindEnergy' in results && results.mindEnergy) {
+      entries.push(
+        ["Mind Energy", results.mindEnergy],
+        ["Information Processing", results.informationProcessing || 'Unknown'],
+        ["Decision Making", results.decisionMaking || 'Unknown'],
+        ["Lifestyle", results.lifestyle || 'Unknown']
+      );
+    } else if ('strengths' in results && Array.isArray(results.strengths)) {
+      results.strengths.forEach((strength, i) => {
+        entries.push([`Strength ${i + 1}`, strength]);
+      });
+    } else if ('temperament' in results && results.temperament) {
+      entries.push(["Temperament", results.temperament]);
     }
-  } else if ("factors" in results) {
-    Object.entries(results.factors || {}).forEach(([factor, score]) => {
-      entries.push([factor, Math.round(score * 100)]);
-    });
-  } else if ("scales" in results) {
-    Object.entries(results.scales || {}).forEach(([scale, score]) => {
-      entries.push([scale, Math.round(score * 100)]);
-    });
-  } else if ("type" in results) {
-    entries.push(
-      ["Type", results.type!],
-      ["Wing", results.wing!]
-    );
-  } else if ("mindEnergy" in results) {
-    entries.push(
-      ["Mind Energy", results.mindEnergy!],
-      ["Information Processing", results.informationProcessing!],
-      ["Decision Making", results.decisionMaking!],
-      ["Lifestyle", results.lifestyle!]
-    );
-  } else if ("strengths" in results) {
-    (results.strengths || []).forEach((strength, i) => {
-      entries.push([`Strength ${i + 1}`, strength]);
-    });
-  } else if ("temperament" in results) {
-    entries.push(["Temperament", results.temperament!]);
   }
 
   return entries;

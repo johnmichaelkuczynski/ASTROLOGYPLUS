@@ -173,6 +173,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(preferences);
   });
 
+  // Fix the email test endpoint
   app.post("/api/email/test", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -182,9 +183,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const results = await storage.getTestResults(user.id);
     const latestResult = results[results.length - 1];
 
+    // Add the missing parameters
     const success = await sendTestEmail(
       user.username,
-      latestResult?.results
+      latestResult?.testType || "Unknown",
+      latestResult?.results || {},
+      latestResult?.responses?.[0]?.aiAnalysis || {}
     );
 
     if (success) {
@@ -194,6 +198,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fix the test result email endpoint
   app.post("/api/email/test-result", async (req, res) => {
     if (!req.isAuthenticated()) return res.sendStatus(401);
 
@@ -215,8 +220,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     const success = await sendTestEmail(
       user.username,
       testResult.testType,
-      testResult.results,
-      testResult.responses[0]?.aiAnalysis || {}
+      testResult.results || {},
+      testResult.responses?.[0]?.aiAnalysis || {}
     );
 
     if (success) {

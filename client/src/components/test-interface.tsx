@@ -132,6 +132,12 @@ export default function TestInterface() {
     }
   };
 
+  // Helper function to format percentage values
+  const formatPercentage = (value: number) => {
+    return Math.min(100, Math.max(0, value / 100)); // Normalize to 0-1 range
+  };
+
+
   if (!testType) {
     return (
       <Card>
@@ -235,7 +241,7 @@ export default function TestInterface() {
     );
   }
 
-  const progress = testLength ? (responses.length / questionCounts[testLength]) * 100 : 0;
+  const progress = testLength ? formatPercentage((responses.length / questionCounts[testLength]) * 100) : 0;
 
   return (
     <>

@@ -4,7 +4,6 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { getNextQuestion, analyzeResponse } from "./openai";
 import { insertTestResultSchema, TestType } from "@shared/schema";
-import { sendTestEmail } from "./email";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   setupAuth(app);
@@ -54,39 +53,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
     const results = await storage.getTestResults(req.user.id);
     res.json(results);
-  });
-
-  app.patch("/api/user/email-preferences", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const preferences = await storage.updateEmailPreferences(
-      req.user.id,
-      req.body
-    );
-    res.json(preferences);
-  });
-
-  app.post("/api/email/test", async (req, res) => {
-    if (!req.isAuthenticated()) return res.sendStatus(401);
-
-    const user = await storage.getUser(req.user.id);
-    if (!user) return res.sendStatus(404);
-
-    const results = await storage.getTestResults(user.id);
-    const latestResult = results[results.length - 1];
-
-    const success = await sendTestEmail(
-      user.username,
-      latestResult?.testType || "Unknown",
-      latestResult?.results || {},
-      latestResult?.responses?.[0]?.aiAnalysis || {}
-    );
-
-    if (success) {
-      res.json({ message: "Test email sent successfully" });
-    } else {
-      res.status(500).json({ message: "Failed to send test email" });
-    }
   });
 
   const httpServer = createServer(app);

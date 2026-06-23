@@ -1,18 +1,18 @@
 import passport from "passport";
-import { Strategy as LocalStrategy } from "passport-local";
+import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import { Express } from "express";
 import session from "express-session";
-import { scrypt, randomBytes, timingSafeEqual } from "crypto";
-import { promisify } from "util";
+import { randomBytes } from "crypto";
 import { storage } from "./storage";
-import { User, InsertUser } from "@shared/schema";
+import { User } from "@shared/schema";
 
-// Fix recursive type by explicitly defining session User type
 declare global {
   namespace Express {
     interface User {
       id: number;
       username: string;
+      displayName: string | null;
+      googleId: string | null;
       birthday: string | null;
       emailPreferences: {
         immediate: boolean;
@@ -29,24 +29,8 @@ declare global {
   }
 }
 
-const scryptAsync = promisify(scrypt);
-
-async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return `${buf.toString("hex")}.${salt}`;
-}
-
-async function comparePasswords(supplied: string, stored: string) {
-  const [hashed, salt] = stored.split(".");
-  const hashedBuf = Buffer.from(hashed, "hex");
-  const suppliedBuf = (await scryptAsync(supplied, salt, 64)) as Buffer;
-  return timingSafeEqual(hashedBuf, suppliedBuf);
-}
-
 export function setupAuth(app: Express) {
-  // Generate a secure random secret if not provided in environment
-  const sessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString('hex');
+  const sessionSecret = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
 
   const sessionSettings: session.SessionOptions = {
     secret: sessionSecret,
@@ -56,9 +40,9 @@ export function setupAuth(app: Express) {
     cookie: {
       secure: process.env.NODE_ENV === "production",
       httpOnly: true,
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      sameSite: 'lax' // Add sameSite for better security
-    }
+      maxAge: 24 * 60 * 60 * 1000,
+      sameSite: "lax",
+    },
   };
 
   app.set("trust proxy", 1);
@@ -66,20 +50,45 @@ export function setupAuth(app: Express) {
   app.use(passport.initialize());
   app.use(passport.session());
 
+  const callbackURL = process.env.REPLIT_DOMAINS
+    ? `https://${process.env.REPLIT_DOMAINS.split(",")[0]}/auth/google/callback`
+    : `http://localhost:5000/auth/google/callback`;
+
   passport.use(
-    new LocalStrategy(async (username, password, done) => {
-      try {
-        const user = await storage.getUserByUsername(username);
-        if (!user || !(await comparePasswords(password, user.password))) {
-          return done(null, false);
+    new GoogleStrategy(
+      {
+        clientID: process.env.GOOGLE_CLIENT_ID!,
+        clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
+        callbackURL,
+      },
+      async (_accessToken, _refreshToken, profile, done) => {
+        try {
+          let user = await storage.getUserByGoogleId(profile.id);
+
+          if (!user) {
+            const email = profile.emails?.[0]?.value;
+            const username = email
+              ? email.split("@")[0]
+              : `google_${profile.id}`;
+
+            const existing = await storage.getUserByUsername(username);
+            const finalUsername = existing ? `${username}_${Date.now()}` : username;
+
+            user = await storage.createUser({
+              username: finalUsername,
+              googleId: profile.id,
+              displayName: profile.displayName ?? finalUsername,
+              password: undefined,
+            });
+          }
+
+          const { password: _, ...userWithoutPassword } = user;
+          return done(null, userWithoutPassword as Express.User);
+        } catch (err) {
+          return done(err as Error);
         }
-        // Remove password from session data
-        const { password: _, ...userWithoutPassword } = user;
-        return done(null, userWithoutPassword);
-      } catch (error) {
-        return done(error);
       }
-    }),
+    )
   );
 
   passport.serializeUser((user, done) => {
@@ -89,53 +98,23 @@ export function setupAuth(app: Express) {
   passport.deserializeUser(async (id: number, done) => {
     try {
       const user = await storage.getUser(id);
-      if (!user) {
-        return done(new Error("User not found"));
-      }
-      // Remove password from session data
+      if (!user) return done(new Error("User not found"));
       const { password: _, ...userWithoutPassword } = user;
-      done(null, userWithoutPassword);
+      done(null, userWithoutPassword as Express.User);
     } catch (error) {
       done(error);
     }
   });
 
-  app.post("/api/register", async (req, res, next) => {
-    try {
-      const existingUser = await storage.getUserByUsername(req.body.username);
-      if (existingUser) {
-        return res.status(400).json({ message: "Username already exists" });
-      }
+  app.get("/api/auth/google", passport.authenticate("google", { scope: ["profile", "email"] }));
 
-      const user = await storage.createUser({
-        ...req.body,
-        password: await hashPassword(req.body.password),
-      });
-
-      // Remove password before sending to client
-      const { password: _, ...userWithoutPassword } = user;
-
-      req.login(userWithoutPassword, (err) => {
-        if (err) return next(err);
-        res.status(201).json(userWithoutPassword);
-      });
-    } catch (error) {
-      next(error);
+  app.get(
+    "/auth/google/callback",
+    passport.authenticate("google", { failureRedirect: "/auth" }),
+    (_req, res) => {
+      res.redirect("/");
     }
-  });
-
-  app.post("/api/login", (req, res, next) => {
-    passport.authenticate("local", (err, user, info) => {
-      if (err) return next(err);
-      if (!user) {
-        return res.status(401).json({ message: "Invalid credentials" });
-      }
-      req.login(user, (err) => {
-        if (err) return next(err);
-        res.status(200).json(user);
-      });
-    })(req, res, next);
-  });
+  );
 
   app.post("/api/logout", (req, res, next) => {
     req.logout((err) => {

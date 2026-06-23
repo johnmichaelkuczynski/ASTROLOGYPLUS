@@ -8,6 +8,7 @@ export interface IStorage {
   sessionStore: session.Store;
   getUser(id: number): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByGoogleId(googleId: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
   updateUser(userId: number, updates: Partial<User>): Promise<User>;
   saveTestResult(result: InsertTestResult): Promise<TestResult>;
@@ -35,7 +36,7 @@ export class MemStorage implements IStorage {
     this.resetTokens = new Map();
     this.currentId = 1;
     this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000, // 24 hours
+      checkPeriod: 86400000,
     });
   }
 
@@ -49,12 +50,20 @@ export class MemStorage implements IStorage {
     );
   }
 
+  async getUserByGoogleId(googleId: string): Promise<User | undefined> {
+    return Array.from(this.users.values()).find(
+      (user) => user.googleId === googleId,
+    );
+  }
+
   async createUser(insertUser: InsertUser): Promise<User> {
     const id = this.currentId++;
     const user: User = {
       id,
       username: insertUser.username,
-      password: insertUser.password,
+      password: insertUser.password ?? null,
+      googleId: insertUser.googleId ?? null,
+      displayName: insertUser.displayName ?? null,
       birthday: insertUser.birthday ?? null,
       emailPreferences: insertUser.emailPreferences ?? {
         immediate: true,
@@ -112,7 +121,7 @@ export class MemStorage implements IStorage {
 
   async saveResetToken(username: string, token: string): Promise<void> {
     const expires = new Date();
-    expires.setHours(expires.getHours() + 1); // Token expires in 1 hour
+    expires.setHours(expires.getHours() + 1);
     this.resetTokens.set(token, { username, expires });
   }
 

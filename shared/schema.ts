@@ -5,7 +5,9 @@ import { z } from "zod";
 export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
-  password: text("password").notNull(),
+  password: text("password"),
+  googleId: text("google_id").unique(),
+  displayName: text("display_name"),
   birthday: text("birthday"),
   emailPreferences: jsonb("email_preferences").$type<{
     immediate: boolean;
@@ -119,8 +121,10 @@ export const testResults = pgTable("test_results", {
   completedAt: text("completed_at").notNull(),
 });
 
-// Update the insert schemas with proper type definitions
 export const insertUserSchema = createInsertSchema(users).extend({
+  password: z.string().optional(),
+  googleId: z.string().optional(),
+  displayName: z.string().optional(),
   birthday: z.string().optional(),
   astrologicalInfo: z.object({
     zodiacSign: z.string().optional(),
@@ -132,7 +136,6 @@ export const insertUserSchema = createInsertSchema(users).extend({
 
 export const insertTestResultSchema = createInsertSchema(testResults);
 
-// Export proper type definitions
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 export type TestResult = typeof testResults.$inferSelect;

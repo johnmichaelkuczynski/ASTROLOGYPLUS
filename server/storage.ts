@@ -1,5 +1,8 @@
 import session from "express-session";
 import createMemoryStore from "memorystore";
+import { eq } from "drizzle-orm";
+import { db } from "./db";
+import { users, testResults } from "@shared/schema";
 import { InsertUser, User, TestResult, InsertTestResult } from "@shared/schema";
 
 const MemoryStore = createMemoryStore(session);
@@ -23,100 +26,95 @@ export interface IStorage {
   clearResetToken(username: string): Promise<void>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<number, User>;
-  private testResults: Map<number, TestResult[]>;
-  private currentId: number;
-  private resetTokens: Map<string, { username: string; expires: Date }>;
+export class DatabaseStorage implements IStorage {
   sessionStore: session.Store;
+  private resetTokens: Map<string, { username: string; expires: Date }>;
 
   constructor() {
-    this.users = new Map();
-    this.testResults = new Map();
     this.resetTokens = new Map();
-    this.currentId = 1;
-    this.sessionStore = new MemoryStore({
-      checkPeriod: 86400000,
-    });
+    this.sessionStore = new MemoryStore({ checkPeriod: 86400000 });
   }
 
   async getUser(id: number): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
   }
 
   async getUserByGoogleId(googleId: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.googleId === googleId,
-    );
+    const [user] = await db.select().from(users).where(eq(users.googleId, googleId));
+    return user;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = this.currentId++;
-    const user: User = {
-      id,
-      username: insertUser.username,
-      password: insertUser.password ?? null,
-      googleId: insertUser.googleId ?? null,
-      displayName: insertUser.displayName ?? null,
-      birthday: insertUser.birthday ?? null,
-      emailPreferences: insertUser.emailPreferences ?? {
-        immediate: true,
-        daily: false,
-        weekly: false,
-      },
-      astrologicalInfo: insertUser.astrologicalInfo ?? null
-    };
-    this.users.set(id, user);
+    const [user] = await db
+      .insert(users)
+      .values({
+        username: insertUser.username,
+        password: insertUser.password ?? null,
+        googleId: insertUser.googleId ?? null,
+        displayName: insertUser.displayName ?? null,
+        birthday: insertUser.birthday ?? null,
+        emailPreferences: insertUser.emailPreferences ?? {
+          immediate: true,
+          daily: false,
+          weekly: false,
+        },
+        astrologicalInfo: insertUser.astrologicalInfo ?? null,
+      })
+      .returning();
+    return user;
+  }
+
+  async updateUser(userId: number, updates: Partial<User>): Promise<User> {
+    const [user] = await db
+      .update(users)
+      .set(updates)
+      .where(eq(users.id, userId))
+      .returning();
+    if (!user) throw new Error("User not found");
     return user;
   }
 
   async saveTestResult(result: InsertTestResult): Promise<TestResult> {
-    const id = this.currentId++;
-    const testResult: TestResult = {
-      id,
-      userId: result.userId,
-      testType: result.testType,
-      length: result.length,
-      results: result.results ?? {},
-      responses: result.responses ?? [],
-      completedAt: result.completedAt
-    };
-
-    const userResults = this.testResults.get(result.userId) || [];
-    userResults.push(testResult);
-    this.testResults.set(result.userId, userResults);
-
+    const [testResult] = await db
+      .insert(testResults)
+      .values({
+        userId: result.userId,
+        testType: result.testType,
+        length: result.length,
+        responses: result.responses ?? [],
+        results: result.results ?? {},
+        completedAt: result.completedAt,
+      })
+      .returning();
     return testResult;
   }
 
   async getTestResults(userId: number): Promise<TestResult[]> {
-    return this.testResults.get(userId) || [];
+    return db.select().from(testResults).where(eq(testResults.userId, userId));
   }
 
   async updateEmailPreferences(
     userId: number,
     preferences: NonNullable<User["emailPreferences"]>,
   ): Promise<NonNullable<User["emailPreferences"]>> {
-    const user = await this.getUser(userId);
-    if (!user) throw new Error("User not found");
-
-    user.emailPreferences = preferences;
-    this.users.set(userId, user);
+    await db
+      .update(users)
+      .set({ emailPreferences: preferences })
+      .where(eq(users.id, userId));
     return preferences;
   }
 
   async updateUserPassword(userId: number, newPassword: string): Promise<void> {
-    const user = await this.getUser(userId);
-    if (!user) throw new Error("User not found");
-
-    user.password = newPassword;
-    this.users.set(userId, user);
+    await db
+      .update(users)
+      .set({ password: newPassword })
+      .where(eq(users.id, userId));
   }
 
   async saveResetToken(username: string, token: string): Promise<void> {
@@ -128,12 +126,10 @@ export class MemStorage implements IStorage {
   async getUserByResetToken(token: string): Promise<User | undefined> {
     const resetToken = this.resetTokens.get(token);
     if (!resetToken) return undefined;
-
     if (resetToken.expires < new Date()) {
       this.resetTokens.delete(token);
       return undefined;
     }
-
     return this.getUserByUsername(resetToken.username);
   }
 
@@ -144,22 +140,6 @@ export class MemStorage implements IStorage {
       }
     }
   }
-
-  async updateUser(userId: number, updates: Partial<User>): Promise<User> {
-    const user = await this.getUser(userId);
-    if (!user) throw new Error("User not found");
-
-    const updatedUser: User = {
-      ...user,
-      ...updates,
-      birthday: updates.birthday ?? user.birthday,
-      emailPreferences: updates.emailPreferences ?? user.emailPreferences,
-      astrologicalInfo: updates.astrologicalInfo ?? user.astrologicalInfo,
-    };
-
-    this.users.set(userId, updatedUser);
-    return updatedUser;
-  }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
